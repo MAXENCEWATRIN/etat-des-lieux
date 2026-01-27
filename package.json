@@ -1,9 +1,15 @@
 {
-  "name": "@inventory-poc-temp/source",
+  "name": "@inventory-poc/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
   "private": true,
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "nx run-many --target=lint",
+    "build": "nx run-many --target=build",
+    "typecheck": "nx run-many --target=typecheck"
+  },
   "dependencies": {},
   "devDependencies": {
     "@nx/js": "22.4.2",
@@ -16,6 +22,8 @@
     "typescript": "~5.9.2"
   },
   "workspaces": [
-    "packages/*"
+    "apps/*",
+    "frontends/*",
+    "libs/*"
   ]
 }

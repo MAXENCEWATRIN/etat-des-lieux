@@ -12,10 +12,19 @@
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
     "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "skipLibCheck": true,
     "strict": true,
     "target": "es2022",
-    "customConditions": ["@inventory-poc-temp/source"]
+    "baseUrl": ".",
+    "paths": {
+      "@inventory-poc/shared-kernel": ["libs/shared-kernel/src/index.ts"],
+      "@inventory-poc/ddd-building-blocks": ["libs/ddd-building-blocks/src/index.ts"]
+    },
+    "customConditions": ["@inventory-poc/source"]
   }
 }
