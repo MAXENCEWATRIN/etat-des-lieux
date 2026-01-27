@@ -5,6 +5,8 @@
   "entryFile": "apps/inventory-service/src/main",
   "compilerOptions": {
     "deleteOutDir": true,
-    "tsConfigPath": "tsconfig.build.json"
+    "tsConfigPath": "tsconfig.build.json",
+    "builder": "tsc",
+    "typeCheck": true
   }
 }
