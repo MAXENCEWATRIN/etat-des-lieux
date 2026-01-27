@@ -52,3 +52,11 @@ logs/
 
 # Build artifacts
 *.tsbuildinfo
+
+# Compiled TypeScript in libs (keep only .ts sources)
+libs/**/*.js
+libs/**/*.js.map
+libs/**/*.d.ts
+
+# Server logs
+server.log

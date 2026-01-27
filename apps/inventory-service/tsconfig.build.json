@@ -1,0 +1,41 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "declaration": false,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "sourceMap": true,
+    "outDir": "./dist",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "strictBindCallApply": true,
+    "strictFunctionTypes": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "baseUrl": "../..",
+    "rootDir": "../..",
+    "paths": {
+      "@domain/*": ["./apps/inventory-service/src/domain/*"],
+      "@application/*": ["./apps/inventory-service/src/application/*"],
+      "@infrastructure/*": ["./apps/inventory-service/src/infrastructure/*"],
+      "@presentation/*": ["./apps/inventory-service/src/presentation/*"],
+      "@inventory-poc/shared-kernel": ["./libs/shared-kernel/src/index.ts"],
+      "@inventory-poc/ddd-building-blocks": ["./libs/ddd-building-blocks/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*", "../../libs/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts"]
+}
