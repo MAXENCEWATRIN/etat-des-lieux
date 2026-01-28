@@ -1,0 +1,67 @@
+import { InspectionType, InspectionStatus } from './enums';
+
+export interface Photo360 {
+  id: string;
+  storageUrl: string;
+  thumbnailUrl: string | null;
+  capturedAt: string;
+}
+
+export interface Room {
+  id: string;
+  name: string;
+  orderIndex: number;
+  photos360: Photo360[];
+  createdAt: string;
+}
+
+export interface InspectionListItem {
+  id: string;
+  propertyId: string;
+  type: InspectionType;
+  status: InspectionStatus;
+  scheduledDate: string | null;
+  agentId: string | null;
+  roomCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InspectionDetail {
+  id: string;
+  propertyId: string;
+  type: InspectionType;
+  status: InspectionStatus;
+  scheduledDate: string | null;
+  agentId: string | null;
+  tenantId: string | null;
+  pdfUrl: string | null;
+  rooms: Room[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateInspectionInput {
+  propertyId: string;
+  type: InspectionType;
+  scheduledDate?: string;
+}
+
+export interface CreateInspectionResponse {
+  inspectionId: string;
+}
+
+export interface AddRoomInput {
+  name: string;
+  orderIndex?: number;
+}
+
+export interface AddRoomResponse {
+  roomId: string;
+  roomName: string;
+}
+
+export interface UploadPhotoResponse {
+  photoId: string;
+  storageUrl: string;
+}
