@@ -16,29 +16,42 @@ export function useCreateInspection() {
   });
 }
 
-export function useAddRoom(inspectionId: string, propertyId: string) {
+export function useAddRoom() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: AddRoomInput) => inspectionsApi.addRoom(inspectionId, data),
-    onSuccess: () => {
+    mutationFn: ({
+      inspectionId,
+      data,
+    }: {
+      inspectionId: string;
+      data: AddRoomInput;
+    }) => inspectionsApi.addRoom(inspectionId, data),
+    onSuccess: (_, { inspectionId }) => {
       queryClient.invalidateQueries({
         queryKey: inspectionKeys.detail(inspectionId),
       });
       queryClient.invalidateQueries({
-        queryKey: inspectionKeys.listByProperty(propertyId),
+        queryKey: inspectionKeys.all,
       });
     },
   });
 }
 
-export function useUploadPhoto(inspectionId: string) {
+export function useUploadPhoto() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ roomId, file }: { roomId: string; file: File }) =>
-      inspectionsApi.uploadPhoto(inspectionId, roomId, file),
-    onSuccess: () => {
+    mutationFn: ({
+      inspectionId,
+      roomId,
+      file,
+    }: {
+      inspectionId: string;
+      roomId: string;
+      file: File;
+    }) => inspectionsApi.uploadPhoto(inspectionId, roomId, file),
+    onSuccess: (_, { inspectionId }) => {
       queryClient.invalidateQueries({
         queryKey: inspectionKeys.detail(inspectionId),
       });
@@ -46,17 +59,14 @@ export function useUploadPhoto(inspectionId: string) {
   });
 }
 
-export function useCompleteInspection(inspectionId: string, propertyId: string) {
+export function useCompleteInspection() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => inspectionsApi.complete(inspectionId),
+    mutationFn: (inspectionId: string) => inspectionsApi.complete(inspectionId),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: inspectionKeys.detail(inspectionId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: inspectionKeys.listByProperty(propertyId),
+        queryKey: inspectionKeys.all,
       });
     },
   });

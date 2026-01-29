@@ -5,3 +5,4 @@ export {
   useUploadPhoto,
   useCompleteInspection,
 } from './useInspectionMutations';
+export { useAllInspections } from './useAllInspections';

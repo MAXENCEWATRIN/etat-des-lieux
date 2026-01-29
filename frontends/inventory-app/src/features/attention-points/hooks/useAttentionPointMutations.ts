@@ -23,48 +23,56 @@ export function useCreateAttentionPoint() {
   });
 }
 
-export function useReviewAttentionPoint(pointId: string, propertyId: string) {
+export function useReviewAttentionPoint() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: ReviewAttentionPointInput) =>
-      attentionPointsApi.review(pointId, data),
-    onSuccess: () => {
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: ReviewAttentionPointInput;
+    }) => attentionPointsApi.review(id, data),
+    onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({
-        queryKey: attentionPointKeys.detail(pointId),
+        queryKey: attentionPointKeys.detail(id),
       });
       queryClient.invalidateQueries({
-        queryKey: attentionPointKeys.listByProperty(propertyId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: attentionPointKeys.listOpenByProperty(propertyId),
+        queryKey: attentionPointKeys.all,
       });
     },
   });
 }
 
-export function useReviewAttentionPointWithAudio(
-  pointId: string,
-  propertyId: string
-) {
+export function useReviewAttentionPointWithAudio() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: {
-      audio: File;
-      inspectionId: string;
-      newStatus: string;
-      photos360Ids?: string[];
-    }) => attentionPointsApi.reviewWithAudio(pointId, data),
-    onSuccess: () => {
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: {
+        inspectionId: string;
+        newStatus: string;
+        audioFile: File;
+        photos360Ids?: string[];
+      };
+    }) =>
+      attentionPointsApi.reviewWithAudio(id, {
+        audio: data.audioFile,
+        inspectionId: data.inspectionId,
+        newStatus: data.newStatus,
+        photos360Ids: data.photos360Ids,
+      }),
+    onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({
-        queryKey: attentionPointKeys.detail(pointId),
+        queryKey: attentionPointKeys.detail(id),
       });
       queryClient.invalidateQueries({
-        queryKey: attentionPointKeys.listByProperty(propertyId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: attentionPointKeys.listOpenByProperty(propertyId),
+        queryKey: attentionPointKeys.all,
       });
     },
   });

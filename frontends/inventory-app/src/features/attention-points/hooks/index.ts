@@ -9,3 +9,5 @@ export {
   useReviewAttentionPoint,
   useReviewAttentionPointWithAudio,
 } from './useAttentionPointMutations';
+export { useAllAttentionPoints } from './useAllAttentionPoints';
+export { useAudioRecorder } from './useAudioRecorder';

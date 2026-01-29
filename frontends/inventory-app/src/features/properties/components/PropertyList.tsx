@@ -1,33 +1,44 @@
 import { Building2 } from 'lucide-react';
 import { PropertyCard } from './PropertyCard';
-import { LoadingPage } from '@shared/components/feedback/LoadingPage';
+import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { ErrorFallback } from '@shared/components/feedback/ErrorFallback';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
-import { useProperties } from '../hooks/useProperties';
 import type { Property } from '@shared/types/property.types';
+import type { ReactNode } from 'react';
 
 interface PropertyListProps {
+  properties: Property[];
+  isLoading: boolean;
+  error: Error | null;
   onPropertyClick?: (property: Property) => void;
+  renderActions?: (property: Property) => ReactNode;
 }
 
-export function PropertyList({ onPropertyClick }: PropertyListProps) {
-  const { data: properties, isLoading, error, refetch } = useProperties();
-
+export function PropertyList({
+  properties,
+  isLoading,
+  error,
+  onPropertyClick,
+  renderActions,
+}: PropertyListProps) {
   if (isLoading) {
-    return <LoadingPage message="Chargement des biens..." />;
+    return (
+      <div className="flex justify-center py-12">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   if (error) {
     return (
       <ErrorFallback
-        error={error instanceof Error ? error : null}
-        onReset={() => refetch()}
+        error={error}
         description="Impossible de charger la liste des biens."
       />
     );
   }
 
-  if (!properties?.length) {
+  if (!properties.length) {
     return (
       <EmptyState
         icon={<Building2 className="h-8 w-8 text-muted-foreground" />}
@@ -40,11 +51,17 @@ export function PropertyList({ onPropertyClick }: PropertyListProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {properties.map((property) => (
-        <PropertyCard
-          key={property.id}
-          property={property}
-          onClick={onPropertyClick ? () => onPropertyClick(property) : undefined}
-        />
+        <div key={property.id} className="relative">
+          <PropertyCard
+            property={property}
+            onClick={onPropertyClick ? () => onPropertyClick(property) : undefined}
+          />
+          {renderActions && (
+            <div className="absolute bottom-4 right-4">
+              {renderActions(property)}
+            </div>
+          )}
+        </div>
       ))}
     </div>
   );

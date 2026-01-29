@@ -1,5 +1,24 @@
 export { Button, buttonVariants, type ButtonProps } from './Button';
 export {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from './Accordion';
+export {
+  Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogClose,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+} from './Dialog';
+export { Textarea, type TextareaProps } from './Textarea';
+export {
   Card,
   CardHeader,
   CardFooter,

@@ -1,39 +1,46 @@
 import { ClipboardList } from 'lucide-react';
 import { InspectionCard } from './InspectionCard';
-import { LoadingPage } from '@shared/components/feedback/LoadingPage';
+import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { ErrorFallback } from '@shared/components/feedback/ErrorFallback';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
-import { useInspections } from '../hooks/useInspections';
 import type { InspectionListItem } from '@shared/types/inspection.types';
 
 interface InspectionListProps {
-  propertyId: string;
+  inspections: InspectionListItem[];
+  isLoading: boolean;
+  error: Error | null;
   onInspectionClick?: (inspection: InspectionListItem) => void;
 }
 
-export function InspectionList({ propertyId, onInspectionClick }: InspectionListProps) {
-  const { data: inspections, isLoading, error, refetch } = useInspections(propertyId);
-
+export function InspectionList({
+  inspections,
+  isLoading,
+  error,
+  onInspectionClick,
+}: InspectionListProps) {
   if (isLoading) {
-    return <LoadingPage message="Chargement des états des lieux..." />;
+    return (
+      <div className="flex justify-center py-12">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   if (error) {
     return (
       <ErrorFallback
-        error={error instanceof Error ? error : null}
-        onReset={() => refetch()}
-        description="Impossible de charger les états des lieux."
+        error={error}
+        description="Impossible de charger les etats des lieux."
       />
     );
   }
 
-  if (!inspections?.length) {
+  if (!inspections.length) {
     return (
       <EmptyState
         icon={<ClipboardList className="h-8 w-8 text-muted-foreground" />}
-        title="Aucun état des lieux"
-        description="Créez votre premier état des lieux pour ce bien."
+        title="Aucun etat des lieux"
+        description="Creez votre premier etat des lieux."
       />
     );
   }
