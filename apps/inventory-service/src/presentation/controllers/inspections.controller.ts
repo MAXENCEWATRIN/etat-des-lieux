@@ -29,9 +29,11 @@ import {
 import {
   CreateInspectionDto,
   AddRoomDto,
+  GeneratePdfDto,
   CreateInspectionResponseDto,
   AddRoomResponseDto,
   UploadPhotoResponseDto,
+  GeneratePdfResponseDto,
   InspectionListItemDto,
   InspectionDetailDto,
 } from '../dtos/inspection.dto';
@@ -40,6 +42,7 @@ import {
   AddRoomCommand,
   UploadPhoto360Command,
   CompleteInspectionCommand,
+  GenerateInspectionPdfCommand,
 } from '../../application/commands';
 import {
   GetInspectionWithHistoryQuery,
@@ -182,5 +185,19 @@ export class InspectionsController {
   async complete(@Param('id') id: string): Promise<void> {
     const command = new CompleteInspectionCommand(id);
     await this.commandBus.execute(command);
+  }
+
+  @Post(':id/generate-pdf')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Generate PDF report for an inspection' })
+  @ApiParam({ name: 'id', description: 'Inspection ID' })
+  @ApiOkResponse({ type: GeneratePdfResponseDto })
+  @ApiNotFoundResponse({ description: 'Inspection not found' })
+  async generatePdf(
+    @Param('id') id: string,
+    @Body() dto: GeneratePdfDto,
+  ): Promise<GeneratePdfResponseDto> {
+    const command = new GenerateInspectionPdfCommand(id, dto.includePhotos ?? true);
+    return await this.commandBus.execute(command);
   }
 }

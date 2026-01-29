@@ -4,5 +4,6 @@ export {
   useAddRoom,
   useUploadPhoto,
   useCompleteInspection,
+  useGeneratePdf,
 } from './useInspectionMutations';
 export { useAllInspections } from './useAllInspections';

@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
-import { InspectionStatusBadge, RoomList, AddRoomDialog } from '@features/inspections';
+import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions } from '@features/inspections';
 import { Photo360Viewer } from '@features/photos';
 import { useInspection, useCompleteInspection, useAddRoom, useUploadPhoto } from '@features/inspections';
 import { useProperty } from '@features/properties';
@@ -180,6 +180,14 @@ export function InspectionDetailPage() {
           onClose={() => setIsAddRoomOpen(false)}
           onSubmit={handleAddRoom}
           isLoading={addRoom.isPending}
+        />
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold">Rapport</h2>
+        <PdfActions
+          inspectionId={id!}
+          existingPdfUrl={inspection.pdfUrl}
         />
       </div>
 

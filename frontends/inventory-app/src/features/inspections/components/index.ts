@@ -7,3 +7,4 @@ export { InspectionForm } from './InspectionForm';
 export { RoomCard } from './RoomCard';
 export { RoomList } from './RoomList';
 export { AddRoomDialog } from './AddRoomDialog';
+export { PdfActions } from './PdfActions';

@@ -7,6 +7,7 @@ import {
   IsUUID,
   IsDateString,
   IsNumber,
+  IsBoolean,
   Min,
   MaxLength,
 } from 'class-validator';
@@ -61,6 +62,21 @@ export class UploadPhotoResponseDto {
 
   @ApiProperty({ description: 'Storage URL' })
   storageUrl!: string;
+}
+
+export class GeneratePdfDto {
+  @ApiPropertyOptional({ description: 'Include photos in PDF (default: true)' })
+  @IsOptional()
+  @IsBoolean()
+  includePhotos?: boolean;
+}
+
+export class GeneratePdfResponseDto {
+  @ApiProperty({ description: 'Generated PDF URL' })
+  pdfUrl!: string;
+
+  @ApiProperty({ description: 'Inspection ID' })
+  inspectionId!: string;
 }
 
 export class Photo360ResponseDto {

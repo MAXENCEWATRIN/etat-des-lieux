@@ -7,6 +7,8 @@ import type {
   AddRoomInput,
   AddRoomResponse,
   UploadPhotoResponse,
+  GeneratePdfInput,
+  GeneratePdfResponse,
 } from '@shared/types/inspection.types';
 
 export const inspectionsApi = {
@@ -60,5 +62,16 @@ export const inspectionsApi = {
 
   complete: async (id: string): Promise<void> => {
     await apiClient.post(`/inspections/${id}/complete`);
+  },
+
+  generatePdf: async (
+    inspectionId: string,
+    data?: GeneratePdfInput
+  ): Promise<GeneratePdfResponse> => {
+    const response = await apiClient.post<GeneratePdfResponse>(
+      `/inspections/${inspectionId}/generate-pdf`,
+      data ?? {}
+    );
+    return response.data;
   },
 };

@@ -7,6 +7,7 @@ import { AddRoomHandler } from './commands/add-room';
 import { UploadPhoto360Handler } from './commands/upload-photo-360';
 import { ReviewAttentionPointHandler } from './commands/review-attention-point';
 import { CompleteInspectionHandler } from './commands/complete-inspection';
+import { GenerateInspectionPdfHandler } from './commands/generate-inspection-pdf';
 
 // Query Handlers
 import { GetInspectionWithHistoryHandler } from './queries/get-inspection-with-history';
@@ -19,6 +20,7 @@ const CommandHandlers = [
   UploadPhoto360Handler,
   ReviewAttentionPointHandler,
   CompleteInspectionHandler,
+  GenerateInspectionPdfHandler,
 ];
 
 const QueryHandlers = [

@@ -65,3 +65,12 @@ export interface UploadPhotoResponse {
   photoId: string;
   storageUrl: string;
 }
+
+export interface GeneratePdfInput {
+  includePhotos?: boolean;
+}
+
+export interface GeneratePdfResponse {
+  pdfUrl: string;
+  inspectionId: string;
+}

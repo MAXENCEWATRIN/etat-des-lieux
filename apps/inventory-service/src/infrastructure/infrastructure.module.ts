@@ -3,10 +3,11 @@ import { DrizzleModule } from './persistence/drizzle/drizzle.module';
 import { RepositoriesModule } from './persistence/repositories/repositories.module';
 import { SpeechToTextModule } from './services/speech-to-text/speech-to-text.module';
 import { StorageModule } from './services/storage/storage.module';
+import { PdfModule } from './services/pdf/pdf.module';
 
 @Global()
 @Module({
-  imports: [DrizzleModule, RepositoriesModule, SpeechToTextModule, StorageModule],
-  exports: [DrizzleModule, RepositoriesModule, SpeechToTextModule, StorageModule],
+  imports: [DrizzleModule, RepositoriesModule, SpeechToTextModule, StorageModule, PdfModule],
+  exports: [DrizzleModule, RepositoriesModule, SpeechToTextModule, StorageModule, PdfModule],
 })
 export class InfrastructureModule {}
