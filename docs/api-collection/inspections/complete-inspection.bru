@@ -1,0 +1,15 @@
+meta {
+  name: Complete Inspection
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/inspections/:id/complete
+  body: none
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+}

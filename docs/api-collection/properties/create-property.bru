@@ -1,0 +1,24 @@
+meta {
+  name: Create Property
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/properties
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "address": {
+      "street": "10 Rue de la Republique",
+      "city": "Paris",
+      "postalCode": "75001",
+      "country": "France"
+    },
+    "propertyType": "Appartement",
+    "surfaceM2": 75
+  }
+}

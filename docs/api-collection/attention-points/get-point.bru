@@ -1,0 +1,15 @@
+meta {
+  name: Get Attention Point
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/attention-points/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: {{pointId}}
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Get Property
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/properties/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: {{propertyId}}
+}

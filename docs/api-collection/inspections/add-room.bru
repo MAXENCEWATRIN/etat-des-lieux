@@ -1,0 +1,22 @@
+meta {
+  name: Add Room
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/inspections/:id/rooms
+  body: json
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+}
+
+body:json {
+  {
+    "name": "Salon",
+    "orderIndex": 0
+  }
+}
