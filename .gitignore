@@ -60,3 +60,8 @@ libs/**/*.d.ts
 
 # Server logs
 server.log
+
+# Sample pictures (keep README only)
+sample_pictures/**/*.jpg
+sample_pictures/**/*.jpeg
+sample_pictures/**/*.png

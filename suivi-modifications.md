@@ -231,6 +231,46 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ---
 
+### [M008] - Images sample pour le seed de donnees
+- **Date** : 2026-02-06
+- **Type** : IMPROVEMENT
+- **Statut** : TERMINE
+- **Priorite** : Basse
+- **Description** :
+  - Creer un dossier `sample_pictures/` a la racine avec des images exemples
+  - Modifier le script `db:seed` pour uploader les images vers MinIO/S3
+  - Permettre aux developpeurs de tester avec des images realistes
+- **Fichiers crees** :
+  - `sample_pictures/README.md` - Documentation de la structure
+  - `sample_pictures/rooms/` - Photos de pieces (salon, cuisine, chambre, etc.)
+  - `sample_pictures/attention_points/` - Photos par categorie (degradation, equipment, etc.)
+  - `apps/inventory-service/scripts/download-sample-images.ts` - Script de telechargement
+- **Fichiers modifies** :
+  - `apps/inventory-service/scripts/seed.ts`
+    - Ajout client S3 pour upload des images
+    - Lecture des images depuis sample_pictures/
+    - Upload vers MinIO avec URLs reelles
+    - Association des photos aux reviews de points d'attention
+  - `apps/inventory-service/package.json`
+    - Ajout script `db:download-images`
+- **Solution implementee** :
+  - Structure de dossiers organisee par type (rooms, attention_points/category)
+  - Script `db:download-images` telecharge des images depuis Picsum.photos
+  - Script `db:seed` detecte et uploade les images vers S3/MinIO
+  - Les URLs en base de donnees pointent vers les vraies images
+- **Utilisation** :
+  ```bash
+  cd apps/inventory-service
+  npm run db:download-images  # Telecharge les images sample
+  npm run db:seed             # Seed avec upload vers MinIO
+  ```
+- **Notes** :
+  - Fonctionne sans images (fallback sur URLs placeholder)
+  - Images Picsum utilisees par defaut (libres de droits)
+  - Possibilite d'utiliser ses propres images JPEG
+
+---
+
 ## Historique des Modifications
 
 <!-- Les modifications terminees seront listees ici avec leur date de completion -->
@@ -244,6 +284,7 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M005]** - Navigation depuis les cartes de pieces vers les points d'attention (2026-02-06)
 - **[M006]** - Separation photos 360 et photos des points d'attention (2026-02-06)
 - **[M007]** - Filtre par piece sur la page Points d'attention (2026-02-06)
+- **[M008]** - Images sample pour le seed de donnees (2026-02-06)
 
 ---
 
@@ -260,6 +301,7 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ### Improvements
 - **[M004]** - Reactivite frontend apres operations CRUD - TERMINE
+- **[M008]** - Images sample pour le seed de donnees - TERMINE
 
 ### UI/UX
 - **[M006]** - Separation photos 360 et photos des points d'attention - TERMINE
@@ -281,6 +323,7 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M005]** Navigation cartes de pieces vers points d'attention
 - **[M006]** Separation et affichage correct des photos (360 vs point d'attention)
 - **[M007]** Filtre par piece sur la page Points d'attention
+- **[M008]** Images sample et amelioration du script db:seed
 
 ---
 
