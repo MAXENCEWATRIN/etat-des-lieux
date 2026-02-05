@@ -6,3 +6,6 @@ export { AudioWaveform } from './AudioWaveform';
 export { ReviewHistoryItem } from './ReviewHistoryItem';
 export { ReviewHistory } from './ReviewHistory';
 export { ReviewForm } from './ReviewForm';
+export { CreateAttentionPointDialog } from './CreateAttentionPointDialog';
+export { PhotoUploadGrid } from './PhotoUploadGrid';
+export { CategorySelect } from './CategorySelect';

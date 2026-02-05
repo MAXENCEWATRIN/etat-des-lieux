@@ -86,7 +86,7 @@ export class DrizzleAttentionPointRepository implements IAttentionPointRepositor
         const reviewData = {
           id: review.id.value,
           pointId: point.id.value,
-          inspectionId: '', // Will be set by caller or via event
+          inspectionId: review.inspectionId,
           rawTranscription: review.voiceNote.rawTranscription,
           improvedTranscription: review.voiceNote.improvedTranscription,
           audioDurationSeconds: review.voiceNote.audioDurationSeconds,
@@ -120,6 +120,7 @@ export class DrizzleAttentionPointRepository implements IAttentionPointRepositor
 
     return reviewRows.map((row) => ({
       id: PointReviewId.fromString(row.id),
+      inspectionId: row.inspectionId,
       voiceNote: VoiceNote.create(
         row.rawTranscription,
         row.improvedTranscription,

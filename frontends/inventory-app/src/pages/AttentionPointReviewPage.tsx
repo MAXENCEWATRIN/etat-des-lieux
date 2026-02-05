@@ -67,6 +67,14 @@ export function AttentionPointReviewPage() {
     setViewerState({ isOpen: true, photos, currentIndex: index });
   };
 
+  const handleViewReviewPhoto = (
+    photos: { id: string; storageUrl: string; thumbnailUrl: string | null }[],
+    index: number
+  ) => {
+    const mappedPhotos = photos.map((p) => ({ id: p.id, url: p.storageUrl }));
+    setViewerState({ isOpen: true, photos: mappedPhotos, currentIndex: index });
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
@@ -101,11 +109,12 @@ export function AttentionPointReviewPage() {
     );
   }
 
-  // Collect all photos from reviews
+  // Collect all photos from reviews (now with proper URLs)
   const allPhotos = attentionPoint.reviews?.flatMap((review) =>
-    review.photos360Ids.map((photoId) => ({
-      id: photoId,
-      url: `/api/photos/${photoId}`, // URL pattern for photos
+    (review.photos ?? []).map((photo) => ({
+      id: photo.id,
+      url: photo.storageUrl,
+      thumbnail: photo.thumbnailUrl ?? photo.storageUrl,
     }))
   ) ?? [];
 
@@ -158,7 +167,7 @@ export function AttentionPointReviewPage() {
           {allPhotos.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Photos associees</CardTitle>
+                <CardTitle>Photos du point d'attention</CardTitle>
               </CardHeader>
               <CardContent>
                 <PhotoGallery
@@ -169,7 +178,10 @@ export function AttentionPointReviewPage() {
             </Card>
           )}
 
-          <ReviewHistory reviews={attentionPoint.reviews ?? []} />
+          <ReviewHistory
+            reviews={attentionPoint.reviews ?? []}
+            onViewPhoto={handleViewReviewPhoto}
+          />
         </div>
 
         <div>

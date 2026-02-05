@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom';
-import { AlertTriangle, Eye } from 'lucide-react';
-import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, Eye, DoorOpen } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui';
 import { AttentionPointCard } from '@features/attention-points';
@@ -11,16 +11,79 @@ import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { PointStatus } from '@shared/types/enums';
 
 export function AttentionPointsPage() {
-  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlPropertyId = searchParams.get('propertyId');
+  const urlRoom = searchParams.get('room');
+
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(urlPropertyId);
+  const [selectedRoom, setSelectedRoom] = useState<string | null>(urlRoom ? decodeURIComponent(urlRoom) : null);
   const [selectedStatus, setSelectedStatus] = useState<PointStatus | null>(null);
+
+  // Sync URL params with state
+  useEffect(() => {
+    if (urlPropertyId) {
+      setSelectedPropertyId(urlPropertyId);
+    }
+    if (urlRoom) {
+      setSelectedRoom(decodeURIComponent(urlRoom));
+    }
+  }, [urlPropertyId, urlRoom]);
+
+  const updateSearchParams = (propertyId: string | null, room: string | null) => {
+    const params: Record<string, string> = {};
+    if (propertyId) {
+      params.propertyId = propertyId;
+    }
+    if (room) {
+      params.room = encodeURIComponent(room);
+    }
+    setSearchParams(params);
+  };
+
+  const handlePropertyChange = (value: string) => {
+    const newPropertyId = value === 'all' ? null : value;
+    setSelectedPropertyId(newPropertyId);
+    // Reset room filter when property changes
+    setSelectedRoom(null);
+    updateSearchParams(newPropertyId, null);
+  };
+
+  const handleRoomChange = (value: string) => {
+    const newRoom = value === 'all' ? null : value;
+    setSelectedRoom(newRoom);
+    updateSearchParams(selectedPropertyId, newRoom);
+  };
 
   const { data: properties } = useProperties();
   const { data: attentionPoints, isLoading, error } = useAllAttentionPoints(
     properties?.map(p => p.id) ?? []
   );
 
+  // Extract unique room names from attention points (filtered by property if selected)
+  const availableRooms = useMemo(() => {
+    if (!attentionPoints) return [];
+
+    const pointsForRooms = selectedPropertyId
+      ? attentionPoints.filter((p) => p.propertyId === selectedPropertyId)
+      : attentionPoints;
+
+    const roomNames = [...new Set(pointsForRooms.map((p) => p.roomName))];
+    return roomNames.sort((a, b) => a.localeCompare(b, 'fr'));
+  }, [attentionPoints, selectedPropertyId]);
+
+  // Reset room filter if selected room is no longer available
+  useEffect(() => {
+    if (selectedRoom && availableRooms.length > 0 && !availableRooms.includes(selectedRoom)) {
+      setSelectedRoom(null);
+      updateSearchParams(selectedPropertyId, null);
+    }
+  }, [availableRooms, selectedRoom, selectedPropertyId]);
+
   const filteredPoints = attentionPoints?.filter((point) => {
     if (selectedPropertyId && point.propertyId !== selectedPropertyId) {
+      return false;
+    }
+    if (selectedRoom && point.roomName !== selectedRoom) {
       return false;
     }
     if (selectedStatus && point.currentStatus !== selectedStatus) {
@@ -83,7 +146,7 @@ export function AttentionPointsPage() {
         <div className="w-full sm:w-64">
           <Select
             value={selectedPropertyId ?? 'all'}
-            onValueChange={(value) => setSelectedPropertyId(value === 'all' ? null : value)}
+            onValueChange={handlePropertyChange}
           >
             <SelectTrigger>
               <SelectValue placeholder="Filtrer par bien" />
@@ -93,6 +156,30 @@ export function AttentionPointsPage() {
               {properties?.map((property) => (
                 <SelectItem key={property.id} value={property.id}>
                   {property.address.street}, {property.address.city}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-full sm:w-48">
+          <Select
+            value={selectedRoom ?? 'all'}
+            onValueChange={handleRoomChange}
+            disabled={availableRooms.length === 0}
+          >
+            <SelectTrigger>
+              <div className="flex items-center gap-2">
+                <DoorOpen className="h-4 w-4 text-muted-foreground" />
+                <SelectValue placeholder="Filtrer par piece" />
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                <span className="font-medium">Toutes les pieces</span>
+              </SelectItem>
+              {availableRooms.map((roomName) => (
+                <SelectItem key={roomName} value={roomName}>
+                  {roomName}
                 </SelectItem>
               ))}
             </SelectContent>

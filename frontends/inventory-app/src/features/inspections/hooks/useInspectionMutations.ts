@@ -12,6 +12,9 @@ export function useCreateInspection() {
       queryClient.invalidateQueries({
         queryKey: inspectionKeys.listByProperty(propertyId),
       });
+      queryClient.invalidateQueries({
+        queryKey: inspectionKeys.all,
+      });
     },
   });
 }
@@ -55,6 +58,9 @@ export function useUploadPhoto() {
       queryClient.invalidateQueries({
         queryKey: inspectionKeys.detail(inspectionId),
       });
+      queryClient.invalidateQueries({
+        queryKey: inspectionKeys.all,
+      });
     },
   });
 }
@@ -86,6 +92,9 @@ export function useGeneratePdf() {
     onSuccess: (_, { inspectionId }) => {
       queryClient.invalidateQueries({
         queryKey: inspectionKeys.detail(inspectionId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: inspectionKeys.all,
       });
     },
   });

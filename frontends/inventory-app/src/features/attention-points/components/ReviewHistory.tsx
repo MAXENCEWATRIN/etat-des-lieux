@@ -9,14 +9,15 @@ import {
   CardTitle,
 } from '@shared/components/ui';
 import { ReviewHistoryItem } from './ReviewHistoryItem';
-import type { PointReview } from '@shared/types/attention-point.types';
+import type { PointReview, Photo } from '@shared/types/attention-point.types';
 import { History } from 'lucide-react';
 
 interface ReviewHistoryProps {
   reviews: PointReview[];
+  onViewPhoto?: (photos: Photo[], index: number) => void;
 }
 
-export function ReviewHistory({ reviews }: ReviewHistoryProps) {
+export function ReviewHistory({ reviews, onViewPhoto }: ReviewHistoryProps) {
   if (!reviews.length) {
     return (
       <Card>
@@ -53,7 +54,11 @@ export function ReviewHistory({ reviews }: ReviewHistoryProps) {
                   new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
               )
               .map((review) => (
-                <ReviewHistoryItem key={review.id} review={review} />
+                <ReviewHistoryItem
+                  key={review.id}
+                  review={review}
+                  onViewPhoto={onViewPhoto}
+                />
               ))}
           </div>
         </AccordionContent>

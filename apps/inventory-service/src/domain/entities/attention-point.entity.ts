@@ -5,6 +5,7 @@ import { VoiceNote } from '../value-objects';
 
 interface PointReview {
   id: PointReviewId;
+  inspectionId: string;
   voiceNote: VoiceNote;
   statusBefore: PointStatus;
   statusAfter: PointStatus;
@@ -145,6 +146,7 @@ export class AttentionPoint extends Entity<AttentionPointId> {
   }
 
   review(
+    inspectionId: string,
     voiceNote: VoiceNote,
     newStatus: PointStatus,
     photos360Ids: Photo360Id[] = [],
@@ -155,6 +157,7 @@ export class AttentionPoint extends Entity<AttentionPointId> {
 
     const review: PointReview = {
       id: PointReviewId.create(),
+      inspectionId,
       voiceNote,
       statusBefore: this._currentStatus,
       statusAfter: newStatus,

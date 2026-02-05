@@ -1,4 +1,4 @@
-import { Camera, Image } from 'lucide-react';
+import { Camera, Image, AlertTriangle, ChevronRight } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { Photo360Thumbnail } from '@features/photos';
 import type { Room } from '@shared/types/inspection.types';
@@ -9,6 +9,9 @@ interface RoomCardProps {
   onUploadPhoto: (file: File) => void;
   onViewPhoto: (photos: { id: string; url: string }[], index: number) => void;
   isUploading: boolean;
+  canCreateAttentionPoint?: boolean;
+  onCreateAttentionPoint?: () => void;
+  onNavigateToAttentionPoints?: () => void;
 }
 
 export function RoomCard({
@@ -17,6 +20,9 @@ export function RoomCard({
   onUploadPhoto,
   onViewPhoto,
   isUploading,
+  canCreateAttentionPoint = false,
+  onCreateAttentionPoint,
+  onNavigateToAttentionPoints,
 }: RoomCardProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -31,14 +37,35 @@ export function RoomCard({
     thumbnail: photo.thumbnailUrl ?? photo.storageUrl,
   }));
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    // Don't trigger navigation if clicking on buttons or inputs
+    const target = e.target as HTMLElement;
+    if (
+      target.closest('button') ||
+      target.closest('input') ||
+      target.closest('label')
+    ) {
+      return;
+    }
+    onNavigateToAttentionPoints?.();
+  };
+
   return (
-    <Card>
+    <Card
+      className={onNavigateToAttentionPoints ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}
+      onClick={handleCardClick}
+    >
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-base">{room.name}</CardTitle>
-          <span className="text-sm text-muted-foreground">
-            {room.photos360.length} photo{room.photos360.length !== 1 ? 's' : ''}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">
+              {room.photos360.length} photo{room.photos360.length !== 1 ? 's' : ''}
+            </span>
+            {onNavigateToAttentionPoints && (
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -65,7 +92,7 @@ export function RoomCard({
         )}
 
         {canEdit && (
-          <div>
+          <div className="space-y-2">
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -88,6 +115,18 @@ export function RoomCard({
                 </span>
               </Button>
             </label>
+
+            {canCreateAttentionPoint && onCreateAttentionPoint && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={onCreateAttentionPoint}
+              >
+                <AlertTriangle className="h-4 w-4 mr-2" />
+                Signaler un probleme
+              </Button>
+            )}
           </div>
         )}
       </CardContent>

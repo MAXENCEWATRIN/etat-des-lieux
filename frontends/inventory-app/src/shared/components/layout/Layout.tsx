@@ -20,8 +20,8 @@ export function Layout() {
         {isMobileNavOpen && <MobileNav />}
 
         {/* Main content */}
-        <main className="flex-1 lg:pl-64">
-          <div className="px-4 py-6 sm:px-6 lg:px-8 pt-20 lg:pt-6">
+        <main className="flex-1 lg:pl-64 pt-16">
+          <div className="px-4 py-6 sm:px-6 lg:px-8">
             <Outlet />
           </div>
         </main>

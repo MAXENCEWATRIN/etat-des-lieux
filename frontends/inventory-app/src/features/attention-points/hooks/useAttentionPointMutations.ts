@@ -19,6 +19,9 @@ export function useCreateAttentionPoint() {
       queryClient.invalidateQueries({
         queryKey: attentionPointKeys.listOpenByProperty(propertyId),
       });
+      queryClient.invalidateQueries({
+        queryKey: attentionPointKeys.all,
+      });
     },
   });
 }

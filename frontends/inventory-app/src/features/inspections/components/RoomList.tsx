@@ -8,6 +8,9 @@ interface RoomListProps {
   onUploadPhoto: (roomId: string, file: File) => void;
   onViewPhoto: (photos: { id: string; url: string }[], index: number) => void;
   isUploading: boolean;
+  canCreateAttentionPoint?: boolean;
+  onCreateAttentionPoint?: (room: Room) => void;
+  onNavigateToAttentionPoints?: (room: Room) => void;
 }
 
 export function RoomList({
@@ -16,6 +19,9 @@ export function RoomList({
   onUploadPhoto,
   onViewPhoto,
   isUploading,
+  canCreateAttentionPoint = false,
+  onCreateAttentionPoint,
+  onNavigateToAttentionPoints,
 }: RoomListProps) {
   if (!rooms.length) {
     return (
@@ -36,6 +42,13 @@ export function RoomList({
           onUploadPhoto={(file) => onUploadPhoto(room.id, file)}
           onViewPhoto={onViewPhoto}
           isUploading={isUploading}
+          canCreateAttentionPoint={canCreateAttentionPoint}
+          onCreateAttentionPoint={
+            onCreateAttentionPoint ? () => onCreateAttentionPoint(room) : undefined
+          }
+          onNavigateToAttentionPoints={
+            onNavigateToAttentionPoints ? () => onNavigateToAttentionPoints(room) : undefined
+          }
         />
       ))}
     </div>

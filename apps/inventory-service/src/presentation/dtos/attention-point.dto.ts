@@ -73,6 +73,17 @@ export class ReviewResponseDto {
   statusAfter!: PointStatus;
 }
 
+export class PhotoResponseDto {
+  @ApiProperty({ description: 'Photo ID' })
+  id!: string;
+
+  @ApiProperty({ description: 'Photo storage URL' })
+  storageUrl!: string;
+
+  @ApiPropertyOptional({ description: 'Thumbnail URL' })
+  thumbnailUrl?: string | null;
+}
+
 export class PointReviewResponseDto {
   @ApiProperty({ description: 'Review ID' })
   id!: string;
@@ -88,6 +99,9 @@ export class PointReviewResponseDto {
 
   @ApiProperty({ type: [String], description: 'Associated photo IDs' })
   photos360Ids!: string[];
+
+  @ApiProperty({ type: [PhotoResponseDto], description: 'Associated photos with URLs' })
+  photos!: PhotoResponseDto[];
 
   @ApiProperty({ description: 'Review date' })
   createdAt!: Date;

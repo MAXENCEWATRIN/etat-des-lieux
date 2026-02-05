@@ -11,3 +11,4 @@ export {
 } from './useAttentionPointMutations';
 export { useAllAttentionPoints } from './useAllAttentionPoints';
 export { useAudioRecorder } from './useAudioRecorder';
+export { useCreateAttentionPointWithPhotos } from './useCreateAttentionPointWithPhotos';

@@ -1,0 +1,287 @@
+# Suivi des Modifications Post-Developpement
+
+Ce fichier centralise toutes les modifications, corrections et evolutions apportees apres la phase initiale de developpement (Phases 1-9).
+
+---
+
+## Legende des Statuts
+
+| Statut | Description |
+|--------|-------------|
+| EN ATTENTE | Modification identifiee, non commencee |
+| EN COURS | Travail en cours |
+| TERMINE | Implementation terminee |
+| ANNULE | Modification annulee ou reportee |
+
+## Legende des Types
+
+| Type | Description |
+|------|-------------|
+| BUG | Correction de bug |
+| FEATURE | Nouvelle fonctionnalite |
+| IMPROVEMENT | Amelioration d'une fonctionnalite existante |
+| REFACTOR | Refactorisation de code |
+| UI/UX | Modification interface utilisateur |
+| PERF | Optimisation de performance |
+| DOC | Documentation |
+
+---
+
+## Modifications
+
+### [M001] - Header chevauche les boutons des composants
+- **Date** : 2026-02-05
+- **Type** : BUG
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - Le header fixe (z-50, h-16) se positionnait au-dessus des boutons des composants
+  - Sur desktop, le padding-top du contenu (`lg:pt-6` = 24px) etait insuffisant pour compenser la hauteur du header (64px)
+  - Les boutons en haut des pages etaient partiellement caches par le header
+- **Fichiers concernes** :
+  - `frontends/inventory-app/src/shared/components/layout/Layout.tsx`
+- **Solution implementee** :
+  - Deplace le `pt-16` (64px) sur le `<main>` pour garantir que tout le contenu passe sous le header
+  - Supprime les padding-top conditionnels (`pt-20 lg:pt-6`) qui causaient l'incoherence
+  - Le contenu a maintenant un espacement uniforme sous le header fixe
+- **Notes** :
+  - Le header fait `h-16` (64px), le main a maintenant `pt-16` (64px) = alignement parfait
+
+---
+
+### [M002] - Creation de points d'attention depuis l'ecran Etats des lieux
+- **Date** : 2026-02-05
+- **Type** : FEATURE
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - Permettre la creation de points d'attention en cliquant sur une piece
+  - Uniquement disponible si l'etat des lieux est IN_PROGRESS
+  - Modale avec : categorie, description (texte ou audio selon mode), upload photos (max 5)
+- **Fichiers crees** :
+  - `frontends/inventory-app/src/features/attention-points/components/CreateAttentionPointDialog.tsx`
+  - `frontends/inventory-app/src/features/attention-points/components/PhotoUploadGrid.tsx`
+  - `frontends/inventory-app/src/features/attention-points/components/CategorySelect.tsx`
+  - `frontends/inventory-app/src/features/attention-points/hooks/useCreateAttentionPointWithPhotos.ts`
+- **Fichiers modifies** :
+  - `frontends/inventory-app/src/features/inspections/components/RoomCard.tsx` - Ajout bouton "Signaler un probleme"
+  - `frontends/inventory-app/src/features/inspections/components/RoomList.tsx` - Passage des props
+  - `frontends/inventory-app/src/pages/InspectionDetailPage.tsx` - Integration du dialog
+  - `frontends/inventory-app/src/features/attention-points/components/index.ts` - Exports
+  - `frontends/inventory-app/src/features/attention-points/hooks/index.ts` - Exports
+- **Solution implementee** :
+  - Pattern Create + Initial Review : upload photos -> create point -> create review
+  - Reutilisation des composants TextReviewInput et AudioReviewInput
+  - Support mode mock (texte) et whisper (audio)
+  - Validation : categorie requise + description requise
+- **Notes** :
+  - Les photos sont uploadees vers la room puis referencees dans la review
+  - Progress indicator pendant l'upload multi-etapes
+
+---
+
+### [M003] - Erreur 500 lors de la creation d'un point d'attention
+- **Date** : 2026-02-05
+- **Type** : BUG
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - Erreur PostgreSQL `22P02` : `string_to_uuid` avec parametre vide
+  - Le repository `attention-point.repository.ts` mettait `inspectionId: ''` (chaine vide)
+  - La colonne `inspection_id` dans `point_reviews` est un UUID NOT NULL
+- **Fichiers modifies** :
+  - `apps/inventory-service/src/domain/entities/attention-point.entity.ts` - Ajout `inspectionId` dans interface `PointReview` et methode `review()`
+  - `apps/inventory-service/src/domain/aggregates/inventory-inspection.aggregate.ts` - Passage de `this.id.value` a `review()`
+  - `apps/inventory-service/src/infrastructure/persistence/repositories/attention-point.repository.ts` - Utilisation de `review.inspectionId`
+- **Solution implementee** :
+  - Ajout du champ `inspectionId` dans l'interface `PointReview`
+  - L'aggregate passe son propre ID lors de l'appel a `attentionPoint.review()`
+  - Le repository utilise maintenant `review.inspectionId` au lieu d'une chaine vide
+- **Notes** :
+  - Respect du pattern DDD : l'inspectionId est maintenant parte integrante du domain model
+
+---
+
+### [M004] - Reactivite frontend apres operations CRUD
+- **Date** : 2026-02-06
+- **Type** : IMPROVEMENT
+- **Statut** : TERMINE
+- **Priorite** : Moyenne
+- **Description** :
+  - Le frontend ne se rafraichissait pas automatiquement apres certaines operations
+  - Les listes n'etaient pas mises a jour apres creation/modification d'elements
+  - Certaines invalidations de queries etaient incompletes ou manquantes
+- **Fichiers modifies** :
+  - `frontends/inventory-app/src/features/inspections/hooks/useInspectionMutations.ts`
+    - `useCreateInspection` : ajout invalidation `inspectionKeys.all`
+    - `useUploadPhoto` : ajout invalidation `inspectionKeys.all`
+    - `useGeneratePdf` : ajout invalidation `inspectionKeys.all`
+  - `frontends/inventory-app/src/features/attention-points/hooks/useAttentionPointMutations.ts`
+    - `useCreateAttentionPoint` : ajout invalidation `attentionPointKeys.all`
+  - `frontends/inventory-app/src/features/attention-points/hooks/useCreateAttentionPointWithPhotos.ts`
+    - Ajout invalidation `attentionPointKeys.all`
+    - Remplacement query key hardcodee par `inspectionKeys.detail()` et `inspectionKeys.all`
+- **Solution implementee** :
+  - Ajout d'invalidations globales (`*.all`) pour assurer la reactivite des listes
+  - Utilisation coherente des query keys definies dans les factories
+  - Les mutations invalident maintenant toutes les queries potentiellement affectees
+- **Notes** :
+  - Pattern React Query : invalidate queries on mutation success
+  - Les hooks `usePropertyMutations` et `useReviewAttentionPoint` avaient deja les bonnes invalidations
+
+---
+
+### [M005] - Navigation depuis les cartes de pieces vers les points d'attention
+- **Date** : 2026-02-06
+- **Type** : FEATURE
+- **Statut** : TERMINE
+- **Priorite** : Moyenne
+- **Description** :
+  - Rendre les encarts "pieces" cliquables dans l'ecran Etat des lieux
+  - Navigation vers la liste des points d'attention filtree par propriete
+  - Indicateur visuel (chevron) pour indiquer l'interactivite
+- **Fichiers modifies** :
+  - `frontends/inventory-app/src/features/inspections/components/RoomCard.tsx`
+    - Ajout prop `onNavigateToAttentionPoints`
+    - Card cliquable avec gestion des clics sur boutons/inputs
+    - Ajout chevron indicateur
+  - `frontends/inventory-app/src/features/inspections/components/RoomList.tsx`
+    - Ajout prop `onNavigateToAttentionPoints` et passage aux RoomCards
+  - `frontends/inventory-app/src/pages/InspectionDetailPage.tsx`
+    - Handler de navigation vers `/attention-points?propertyId=...`
+  - `frontends/inventory-app/src/pages/AttentionPointsPage.tsx`
+    - Lecture du `propertyId` depuis URL (useSearchParams)
+    - Pre-selection du filtre propriete depuis URL
+    - Synchronisation URL/state
+- **Solution implementee** :
+  - Navigation avec query parameter pour le filtrage
+  - Le filtre propriete est pre-selectionne automatiquement
+  - Les clics sur boutons/inputs ne declenchent pas la navigation
+
+---
+
+### [M006] - Separation photos 360 et photos des points d'attention
+- **Date** : 2026-02-06
+- **Type** : UI/UX
+- **Statut** : TERMINE
+- **Priorite** : Moyenne
+- **Description** :
+  - Differencier visuellement les photos 360 (panoramiques de piece) des photos de points d'attention
+  - Afficher les photos avec leurs vraies URLs (correction du bug `/api/photos/${id}`)
+  - Miniatures cliquables dans l'historique des revisions
+- **Fichiers modifies** :
+  - Backend :
+    - `apps/inventory-service/src/application/dtos/attention-point-history.dto.ts`
+      - Ajout interface `PhotoDto` avec `storageUrl` et `thumbnailUrl`
+      - Ajout champ `photos: PhotoDto[]` dans `ReviewHistoryDto`
+    - `apps/inventory-service/src/application/queries/get-attention-point-history/get-attention-point-history.handler.ts`
+      - Resolution des URLs de photos depuis la table `photos360`
+      - Mapping des IDs vers les objets photo complets
+    - `apps/inventory-service/src/presentation/dtos/attention-point.dto.ts`
+      - Ajout `PhotoResponseDto` et `photos` dans `PointReviewResponseDto`
+  - Frontend :
+    - `frontends/inventory-app/src/shared/types/attention-point.types.ts`
+      - Ajout interface `Photo` avec URLs
+      - Ajout `photos: Photo[]` dans `PointReview`
+    - `frontends/inventory-app/src/features/attention-points/components/ReviewHistoryItem.tsx`
+      - Affichage des miniatures de photos avec `Photo360Thumbnail`
+      - Prop `onViewPhoto` pour ouvrir le viewer
+    - `frontends/inventory-app/src/features/attention-points/components/ReviewHistory.tsx`
+      - Passage du handler `onViewPhoto` aux items
+    - `frontends/inventory-app/src/pages/AttentionPointReviewPage.tsx`
+      - Utilisation des vraies URLs de photos (`storageUrl`)
+      - Handler `handleViewReviewPhoto` pour les photos de reviews
+- **Solution implementee** :
+  - L'API retourne maintenant les objets photo complets avec URLs
+  - Les photos sont affichees en miniatures dans l'historique des revisions
+  - Le viewer photo fonctionne avec les vraies URLs S3/MinIO
+- **Notes** :
+  - Correction du bug ou les photos utilisaient `/api/photos/${id}` (endpoint inexistant)
+  - Les photos 360 de la room restent distinctes des photos des reviews
+
+---
+
+### [M007] - Filtre par piece sur la page Points d'attention
+- **Date** : 2026-02-06
+- **Type** : FEATURE
+- **Statut** : TERMINE
+- **Priorite** : Moyenne
+- **Description** :
+  - Ajouter un filtre par piece sur la page Points d'attention
+  - Pre-filtrer par la piece cliquee depuis l'ecran Etat des lieux
+  - Liste deroulante avec "Toutes les pieces" en premiere position
+  - Les pieces disponibles sont extraites dynamiquement des points d'attention
+- **Fichiers modifies** :
+  - `frontends/inventory-app/src/pages/InspectionDetailPage.tsx`
+    - Navigation avec parametre `room` en plus de `propertyId`
+  - `frontends/inventory-app/src/pages/AttentionPointsPage.tsx`
+    - Ajout du state `selectedRoom` et lecture depuis URL
+    - Ajout du Select pour filtrer par piece avec icone DoorOpen
+    - Extraction dynamique des pieces depuis les points d'attention
+    - Reset automatique du filtre piece si plus disponible
+    - Synchronisation URL avec les filtres
+- **Solution implementee** :
+  - Navigation : `/attention-points?propertyId=...&room=...`
+  - Le filtre piece liste uniquement les pieces ayant des points d'attention
+  - Le filtre piece est reinitialise si on change de propriete
+  - "Toutes les pieces" permet de voir tous les points d'attention
+- **Notes** :
+  - Le filtre piece depend du filtre propriete (pieces filtrees par propriete)
+  - Les noms de pieces sont tries alphabetiquement
+
+---
+
+## Historique des Modifications
+
+<!-- Les modifications terminees seront listees ici avec leur date de completion -->
+
+### Terminees
+
+- **[M001]** - Header chevauche les boutons des composants (2026-02-05)
+- **[M002]** - Creation de points d'attention depuis l'ecran Etats des lieux (2026-02-05)
+- **[M003]** - Erreur 500 lors de la creation d'un point d'attention (2026-02-05)
+- **[M004]** - Reactivite frontend apres operations CRUD (2026-02-06)
+- **[M005]** - Navigation depuis les cartes de pieces vers les points d'attention (2026-02-06)
+- **[M006]** - Separation photos 360 et photos des points d'attention (2026-02-06)
+- **[M007]** - Filtre par piece sur la page Points d'attention (2026-02-06)
+
+---
+
+## Index par Type
+
+### Bugs
+- **[M001]** - Header chevauche les boutons des composants - TERMINE
+- **[M003]** - Erreur 500 lors de la creation d'un point d'attention - TERMINE
+
+### Features
+- **[M002]** - Creation de points d'attention depuis l'ecran Etats des lieux - TERMINE
+- **[M005]** - Navigation depuis les cartes de pieces vers les points d'attention - TERMINE
+- **[M007]** - Filtre par piece sur la page Points d'attention - TERMINE
+
+### Improvements
+- **[M004]** - Reactivite frontend apres operations CRUD - TERMINE
+
+### UI/UX
+- **[M006]** - Separation photos 360 et photos des points d'attention - TERMINE
+
+---
+
+## Notes de Session
+
+### Session du 2026-02-05
+- Reprise du projet apres completion des phases 1-9
+- Creation du guide d'activation Whisper (`WHISPER_ACTIVATION_GUIDE.md`)
+- Creation de ce fichier de suivi des modifications
+- **[M001]** Correction du header qui chevauchait les boutons
+- **[M002]** Ajout de la creation de points d'attention depuis l'ecran Etats des lieux
+- **[M003]** Correction erreur 500 - inspectionId manquant dans PointReview
+
+### Session du 2026-02-06
+- **[M004]** Amelioration de la reactivite frontend (invalidation queries React Query)
+- **[M005]** Navigation cartes de pieces vers points d'attention
+- **[M006]** Separation et affichage correct des photos (360 vs point d'attention)
+- **[M007]** Filtre par piece sur la page Points d'attention
+
+---
+
+*Derniere mise a jour : 2026-02-06*

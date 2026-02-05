@@ -1,11 +1,18 @@
 import { PointStatus, PointCategory } from './enums';
 
+export interface Photo {
+  id: string;
+  storageUrl: string;
+  thumbnailUrl: string | null;
+}
+
 export interface PointReview {
   id: string;
   transcription: string;
   statusBefore: PointStatus;
   statusAfter: PointStatus;
   photos360Ids: string[];
+  photos: Photo[];
   createdAt: string;
 }
 

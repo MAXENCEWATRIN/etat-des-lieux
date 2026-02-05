@@ -200,7 +200,7 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
   ): void {
     this.ensureInProgress();
 
-    const review = attentionPoint.review(voiceNote, newStatus, photos360Ids);
+    const review = attentionPoint.review(this.id.value, voiceNote, newStatus, photos360Ids);
     this._updatedAt = new Date();
 
     this.addDomainEvent(

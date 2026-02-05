@@ -4,16 +4,19 @@ import { useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions } from '@features/inspections';
 import { Photo360Viewer } from '@features/photos';
+import { CreateAttentionPointDialog } from '@features/attention-points';
 import { useInspection, useCompleteInspection, useAddRoom, useUploadPhoto } from '@features/inspections';
 import { useProperty } from '@features/properties';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { InspectionType, InspectionStatus } from '@shared/types/enums';
+import type { Room } from '@shared/types/inspection.types';
 
 export function InspectionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+  const [selectedRoomForAttention, setSelectedRoomForAttention] = useState<Room | null>(null);
   const [viewerState, setViewerState] = useState<{
     isOpen: boolean;
     photos: { id: string; url: string }[];
@@ -75,6 +78,15 @@ export function InspectionDetailPage() {
 
   const canEdit = inspection.status === InspectionStatus.DRAFT ||
                   inspection.status === InspectionStatus.IN_PROGRESS;
+  const canCreateAttentionPoint = inspection.status === InspectionStatus.IN_PROGRESS;
+
+  const handleCreateAttentionPoint = (room: Room) => {
+    setSelectedRoomForAttention(room);
+  };
+
+  const handleNavigateToAttentionPoints = (room: Room) => {
+    navigate(`/attention-points?propertyId=${inspection.propertyId}&room=${encodeURIComponent(room.name)}`);
+  };
 
   return (
     <div className="space-y-6">
@@ -173,6 +185,9 @@ export function InspectionDetailPage() {
           onUploadPhoto={handleUploadPhoto}
           onViewPhoto={handleViewPhoto}
           isUploading={uploadPhoto.isPending}
+          canCreateAttentionPoint={canCreateAttentionPoint}
+          onCreateAttentionPoint={handleCreateAttentionPoint}
+          onNavigateToAttentionPoints={(room) => handleNavigateToAttentionPoints(room)}
         />
 
         <AddRoomDialog
@@ -181,6 +196,16 @@ export function InspectionDetailPage() {
           onSubmit={handleAddRoom}
           isLoading={addRoom.isPending}
         />
+
+        {selectedRoomForAttention && (
+          <CreateAttentionPointDialog
+            isOpen={true}
+            onClose={() => setSelectedRoomForAttention(null)}
+            room={selectedRoomForAttention}
+            inspectionId={id!}
+            propertyId={inspection.propertyId}
+          />
+        )}
       </div>
 
       <div className="space-y-4">
