@@ -3,9 +3,13 @@ import { Header } from './Header';
 import { Navigation } from './Navigation';
 import { MobileNav } from './MobileNav';
 import { useUiStore } from '@core/stores/ui.store';
+import { useConfig } from '@shared/hooks/useConfig';
 
 export function Layout() {
   const isMobileNavOpen = useUiStore((state) => state.isMobileNavOpen);
+
+  // Load backend config (speechToTextMode, llmEnabled, etc.) on app startup
+  useConfig();
 
   return (
     <div className="min-h-screen bg-background">

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Plus, Building2 } from 'lucide-react';
 import { Button } from '@shared/components/ui';
+import { toast } from '@shared/components/ui/Toast';
 import { PropertyList, PropertyForm } from '@features/properties';
 import { useProperties, useCreateProperty } from '@features/properties';
 import {
@@ -10,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@shared/components/ui';
+import { getErrorMessage } from '@core/api/client';
 import { useState } from 'react';
 import type { CreatePropertyInput } from '@shared/types/property.types';
 
@@ -19,8 +21,21 @@ export function PropertiesPage() {
   const createProperty = useCreateProperty();
 
   const handleCreateProperty = async (data: CreatePropertyInput) => {
-    await createProperty.mutateAsync(data);
-    setIsDialogOpen(false);
+    try {
+      await createProperty.mutateAsync(data);
+      setIsDialogOpen(false);
+      toast({
+        title: 'Bien cree',
+        description: 'Le bien immobilier a ete ajoute avec succes.',
+        variant: 'success',
+      });
+    } catch (error) {
+      toast({
+        title: 'Erreur de creation',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
   };
 
   return (

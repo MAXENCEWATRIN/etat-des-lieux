@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { FileText, Download, Loader2, ExternalLink } from 'lucide-react';
 import { Button } from '@shared/components/ui/Button';
+import { toast } from '@shared/components/ui/Toast';
+import { getErrorMessage } from '@core/api/client';
 import { useGeneratePdf } from '../hooks';
 
 interface PdfActionsProps {
@@ -13,10 +15,23 @@ export function PdfActions({ inspectionId, existingPdfUrl }: PdfActionsProps) {
   const generatePdf = useGeneratePdf();
 
   const handleGenerate = async () => {
-    await generatePdf.mutateAsync({
-      inspectionId,
-      options: { includePhotos },
-    });
+    try {
+      await generatePdf.mutateAsync({
+        inspectionId,
+        options: { includePhotos },
+      });
+      toast({
+        title: 'PDF genere avec succes',
+        description: 'Le rapport est pret au telechargement.',
+        variant: 'success',
+      });
+    } catch (error) {
+      toast({
+        title: 'Erreur de generation PDF',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleDownload = () => {
@@ -88,18 +103,6 @@ export function PdfActions({ inspectionId, existingPdfUrl }: PdfActionsProps) {
           </>
         )}
       </div>
-
-      {generatePdf.isError && (
-        <p className="text-sm text-red-600">
-          Erreur lors de la generation du PDF. Veuillez reessayer.
-        </p>
-      )}
-
-      {generatePdf.isSuccess && (
-        <p className="text-sm text-green-600">
-          PDF genere avec succes !
-        </p>
-      )}
     </div>
   );
 }

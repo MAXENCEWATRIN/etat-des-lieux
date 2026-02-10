@@ -1,8 +1,8 @@
-import { Mic, Square, Pause, Play, Trash2, AlertCircle } from 'lucide-react';
+import { Mic, Square, Pause, Play, Trash2, AlertCircle, MicOff } from 'lucide-react';
 import { Button, Label } from '@shared/components/ui';
 import { AudioWaveform } from './AudioWaveform';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 interface AudioReviewInputProps {
   onAudioReady: (blob: Blob | null) => void;
@@ -15,6 +15,10 @@ function formatDuration(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+/** Warn if audio level stays at 0 for more than 3 seconds while recording */
+const SILENT_THRESHOLD = 1;
+const SILENT_WARN_DELAY_MS = 3000;
+
 export function AudioReviewInput({
   onAudioReady,
   disabled = false,
@@ -25,6 +29,7 @@ export function AudioReviewInput({
     duration,
     audioBlob,
     analyserNode,
+    audioLevel,
     start,
     stop,
     pause,
@@ -32,6 +37,36 @@ export function AudioReviewInput({
     reset,
     error,
   } = useAudioRecorder();
+
+  // Track silent microphone
+  const [silentWarning, setSilentWarning] = useState(false);
+
+  useEffect(() => {
+    if (!isRecording || isPaused) {
+      setSilentWarning(false);
+      return;
+    }
+    if (audioLevel > SILENT_THRESHOLD) {
+      setSilentWarning(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setSilentWarning(true);
+    }, SILENT_WARN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isRecording, isPaused, audioLevel]);
+
+  // Stable blob URL: created once per blob, revoked on change/unmount
+  const audioUrl = useMemo(() => {
+    if (audioBlob) return URL.createObjectURL(audioBlob);
+    return null;
+  }, [audioBlob]);
+
+  useEffect(() => {
+    return () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+    };
+  }, [audioUrl]);
 
   // Notify parent when audio is ready
   useEffect(() => {
@@ -62,6 +97,13 @@ export function AudioReviewInput({
         <div className="flex items-center gap-2 p-3 rounded-md bg-destructive/10 text-destructive text-sm">
           <AlertCircle className="h-4 w-4" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {silentWarning && !error && (
+        <div className="flex items-center gap-2 p-3 rounded-md bg-orange-100 text-orange-800 text-sm dark:bg-orange-900/30 dark:text-orange-300">
+          <MicOff className="h-4 w-4" />
+          <span>Aucun signal audio detecte. Verifiez que votre microphone est branche et selectionne.</span>
         </div>
       )}
 
@@ -118,13 +160,14 @@ export function AudioReviewInput({
         </div>
       </div>
 
-      {audioBlob && !isRecording && (
+      {audioUrl && !isRecording && (
         <div className="p-3 rounded-md bg-muted">
           <p className="text-sm text-muted-foreground">
-            Enregistrement pret ({formatDuration(duration)})
+            Enregistrement pret ({formatDuration(duration)}
+            {audioBlob && ` - ${(audioBlob.size / 1024).toFixed(0)} Ko`})
           </p>
           <audio
-            src={URL.createObjectURL(audioBlob)}
+            src={audioUrl}
             controls
             className="w-full mt-2"
           />

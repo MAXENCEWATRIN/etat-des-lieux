@@ -4,6 +4,7 @@ import { attentionPointsApi } from '../api/attention-points.api';
 import { inspectionsApi } from '@features/inspections/api/inspections.api';
 import { attentionPointKeys } from './useAttentionPoints';
 import { inspectionKeys } from '@features/inspections/hooks/useInspections';
+import { getFileExtension } from './useAudioRecorder';
 import { PointCategory, PointStatus } from '@shared/types/enums';
 
 export interface CreateAttentionPointWithPhotosInput {
@@ -47,7 +48,7 @@ export function useCreateAttentionPointWithPhotos() {
       const photoIds: string[] = [];
 
       if (photos.length > 0) {
-        const uploadPromises = photos.map(async (photo, index) => {
+        const uploadPromises = photos.map(async (photo) => {
           const result = await inspectionsApi.uploadPhoto(inspectionId, roomId, photo);
           setProgress((prev) => ({
             ...prev,
@@ -73,9 +74,10 @@ export function useCreateAttentionPointWithPhotos() {
       // Step 3: Create initial review with the actual description and photos
       setProgress((prev) => ({ ...prev, step: 'creating-review' }));
 
-      if (audioBlob) {
+      if (audioBlob && audioBlob.size > 0) {
         // Audio mode - use review with audio
-        const audioFile = new File([audioBlob], 'description.webm', {
+        const ext = getFileExtension(audioBlob.type);
+        const audioFile = new File([audioBlob], `description.${ext}`, {
           type: audioBlob.type || 'audio/webm',
         });
 

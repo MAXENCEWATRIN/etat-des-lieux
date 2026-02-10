@@ -2,6 +2,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
+import { toast } from '@shared/components/ui/Toast';
 import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions } from '@features/inspections';
 import { Photo360Viewer } from '@features/photos';
 import { CreateAttentionPointDialog } from '@features/attention-points';
@@ -9,6 +10,7 @@ import { useInspection, useCompleteInspection, useAddRoom, useUploadPhoto } from
 import { useProperty } from '@features/properties';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
+import { getErrorMessage } from '@core/api/client';
 import { InspectionType, InspectionStatus } from '@shared/types/enums';
 import type { Room } from '@shared/types/inspection.types';
 
@@ -31,24 +33,53 @@ export function InspectionDetailPage() {
 
   const handleComplete = async () => {
     if (confirm("Terminer l'inspection ? Cette action est irreversible.")) {
-      await completeInspection.mutateAsync(id!);
+      try {
+        await completeInspection.mutateAsync(id!);
+        toast({
+          title: 'Inspection terminee',
+          description: "L'inspection a ete marquee comme terminee.",
+          variant: 'success',
+        });
+      } catch (error) {
+        toast({
+          title: 'Erreur',
+          description: getErrorMessage(error),
+          variant: 'destructive',
+        });
+      }
     }
   };
 
   const handleAddRoom = async (name: string) => {
-    await addRoom.mutateAsync({
-      inspectionId: id!,
-      data: { name, orderIndex: inspection?.rooms.length ?? 0 },
-    });
-    setIsAddRoomOpen(false);
+    try {
+      await addRoom.mutateAsync({
+        inspectionId: id!,
+        data: { name, orderIndex: inspection?.rooms.length ?? 0 },
+      });
+      setIsAddRoomOpen(false);
+    } catch (error) {
+      toast({
+        title: "Erreur d'ajout de piece",
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleUploadPhoto = async (roomId: string, file: File) => {
-    await uploadPhoto.mutateAsync({
-      inspectionId: id!,
-      roomId,
-      file,
-    });
+    try {
+      await uploadPhoto.mutateAsync({
+        inspectionId: id!,
+        roomId,
+        file,
+      });
+    } catch (error) {
+      toast({
+        title: "Erreur d'upload photo",
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleViewPhoto = (photos: { id: string; url: string }[], index: number) => {

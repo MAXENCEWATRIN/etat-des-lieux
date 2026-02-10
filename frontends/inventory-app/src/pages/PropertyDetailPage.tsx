@@ -1,6 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building2, MapPin, Ruler, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
+import { toast } from '@shared/components/ui/Toast';
 import { useProperty, useDeleteProperty } from '@features/properties';
 import { useInspections } from '@features/inspections';
 import { useAttentionPoints } from '@features/attention-points';
@@ -8,6 +9,7 @@ import { InspectionList } from '@features/inspections';
 import { AttentionPointCard } from '@features/attention-points';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
+import { getErrorMessage } from '@core/api/client';
 
 export function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -19,8 +21,21 @@ export function PropertyDetailPage() {
 
   const handleDelete = async () => {
     if (confirm('Etes-vous sur de vouloir supprimer ce bien ?')) {
-      await deleteProperty.mutateAsync(id!);
-      navigate('/properties');
+      try {
+        await deleteProperty.mutateAsync(id!);
+        toast({
+          title: 'Bien supprime',
+          description: 'Le bien immobilier a ete supprime.',
+          variant: 'success',
+        });
+        navigate('/properties');
+      } catch (error) {
+        toast({
+          title: 'Erreur de suppression',
+          description: getErrorMessage(error),
+          variant: 'destructive',
+        });
+      }
     }
   };
 

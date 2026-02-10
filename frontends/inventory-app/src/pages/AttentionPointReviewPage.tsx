@@ -1,15 +1,18 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
+import { toast } from '@shared/components/ui/Toast';
 import { AttentionPointStatusBadge, ReviewForm, ReviewHistory } from '@features/attention-points';
 import { PhotoGallery, Photo360Viewer } from '@features/photos';
 import { useAttentionPoint, useReviewAttentionPoint, useReviewAttentionPointWithAudio } from '@features/attention-points';
 import { useProperty } from '@features/properties';
+import { useInspections } from '@features/inspections/hooks/useInspections';
 import { useConfigStore } from '@core/stores/config.store';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
-import { useState } from 'react';
-import type { PointStatus } from '@shared/types/enums';
+import { getErrorMessage } from '@core/api/client';
+import { useMemo, useState } from 'react';
+import { InspectionStatus, type PointStatus } from '@shared/types/enums';
 
 export function AttentionPointReviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -24,8 +27,18 @@ export function AttentionPointReviewPage() {
 
   const { data: attentionPoint, isLoading, error } = useAttentionPoint(id!);
   const { data: property } = useProperty(attentionPoint?.propertyId ?? '');
+  const { data: inspections } = useInspections(attentionPoint?.propertyId ?? '');
   const reviewMutation = useReviewAttentionPoint();
   const reviewWithAudioMutation = useReviewAttentionPointWithAudio();
+
+  // Find latest IN_PROGRESS inspection for this property, fallback to most recent
+  const activeInspectionId = useMemo(() => {
+    if (!inspections?.length) return '';
+    const inProgress = inspections.find((i) => i.status === InspectionStatus.IN_PROGRESS);
+    if (inProgress) return inProgress.id;
+    // Fallback: use the most recent inspection
+    return inspections[0].id;
+  }, [inspections]);
 
   const handleTextReview = async (data: {
     inspectionId: string;
@@ -33,16 +46,29 @@ export function AttentionPointReviewPage() {
     textInput: string;
     photos360Ids?: string[];
   }) => {
-    await reviewMutation.mutateAsync({
-      id: id!,
-      data: {
-        inspectionId: data.inspectionId,
-        newStatus: data.newStatus,
-        textInput: data.textInput,
-        photos360Ids: data.photos360Ids,
-      },
-    });
-    navigate('/attention-points');
+    try {
+      await reviewMutation.mutateAsync({
+        id: id!,
+        data: {
+          inspectionId: data.inspectionId,
+          newStatus: data.newStatus,
+          textInput: data.textInput,
+          photos360Ids: data.photos360Ids,
+        },
+      });
+      toast({
+        title: 'Revision enregistree',
+        description: 'Le point d\'attention a ete mis a jour.',
+        variant: 'success',
+      });
+      navigate('/attention-points');
+    } catch (error) {
+      toast({
+        title: 'Erreur de revision',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleAudioReview = async (data: {
@@ -51,16 +77,29 @@ export function AttentionPointReviewPage() {
     audioFile: File;
     photos360Ids?: string[];
   }) => {
-    await reviewWithAudioMutation.mutateAsync({
-      id: id!,
-      data: {
-        inspectionId: data.inspectionId,
-        newStatus: data.newStatus,
-        audioFile: data.audioFile,
-        photos360Ids: data.photos360Ids,
-      },
-    });
-    navigate('/attention-points');
+    try {
+      await reviewWithAudioMutation.mutateAsync({
+        id: id!,
+        data: {
+          inspectionId: data.inspectionId,
+          newStatus: data.newStatus,
+          audioFile: data.audioFile,
+          photos360Ids: data.photos360Ids,
+        },
+      });
+      toast({
+        title: 'Revision enregistree',
+        description: 'Le point d\'attention a ete mis a jour.',
+        variant: 'success',
+      });
+      navigate('/attention-points');
+    } catch (error) {
+      toast({
+        title: 'Erreur de revision',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleViewPhoto = (photos: { id: string; url: string }[], index: number) => {
@@ -186,6 +225,7 @@ export function AttentionPointReviewPage() {
 
         <div>
           <ReviewForm
+            inspectionId={activeInspectionId}
             mode={speechToTextMode}
             currentStatus={attentionPoint.currentStatus}
             onTextSubmit={handleTextReview}

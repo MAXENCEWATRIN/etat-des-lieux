@@ -68,11 +68,6 @@ export const attentionPointsApi = {
     const response = await apiClient.post<ReviewResponse>(
       `/attention-points/${id}/review/audio`,
       formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
     );
     return response.data;
   },

@@ -51,11 +51,6 @@ export const inspectionsApi = {
     const response = await apiClient.post<UploadPhotoResponse>(
       `/inspections/${inspectionId}/rooms/${roomId}/photos`,
       formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
     );
     return response.data;
   },

@@ -2,9 +2,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ClipboardList } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@shared/components/ui';
+import { toast } from '@shared/components/ui/Toast';
 import { InspectionForm } from '@features/inspections';
 import { useProperties } from '@features/properties';
 import { useCreateInspection } from '@features/inspections';
+import { getErrorMessage } from '@core/api/client';
 import type { CreateInspectionInput } from '@shared/types/inspection.types';
 
 export function InspectionFormPage() {
@@ -16,8 +18,16 @@ export function InspectionFormPage() {
   const createInspection = useCreateInspection();
 
   const handleSubmit = async (data: CreateInspectionInput) => {
-    const result = await createInspection.mutateAsync(data);
-    navigate(`/inspections/${result.inspectionId}`);
+    try {
+      const result = await createInspection.mutateAsync(data);
+      navigate(`/inspections/${result.inspectionId}`);
+    } catch (error) {
+      toast({
+        title: "Erreur de creation",
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
   };
 
   return (

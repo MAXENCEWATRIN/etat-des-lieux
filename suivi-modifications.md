@@ -271,6 +271,133 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ---
 
+### [M009] - Agent IA de reformulation de texte
+- **Date** : 2026-02-10
+- **Type** : FEATURE
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - Ajout d'un service d'agent IA qui reformule le texte des reviews
+  - Le texte brut (STT ou saisie manuelle) est traite par un LLM pour produire un texte structure et professionnel
+  - Support multi-provider : OpenAI, Anthropic (Claude), Google Gemini
+  - Configurable via variables d'environnement (LLM_ENABLED, LLM_PROVIDER, LLM_MODEL)
+  - Graceful degradation : en cas d'erreur LLM, le texte brut est conserve
+- **Fichiers crees** :
+  - `apps/inventory-service/src/infrastructure/services/text-reformulation/text-reformulation.interface.ts` - Interface + DI token
+  - `apps/inventory-service/src/infrastructure/services/text-reformulation/text-reformulation.prompt.ts` - System prompt specialise inspection immobiliere
+  - `apps/inventory-service/src/infrastructure/services/text-reformulation/mock-text-reformulation.service.ts` - Service mock (passthrough)
+  - `apps/inventory-service/src/infrastructure/services/text-reformulation/openai-text-reformulation.service.ts` - Provider OpenAI
+  - `apps/inventory-service/src/infrastructure/services/text-reformulation/anthropic-text-reformulation.service.ts` - Provider Anthropic
+  - `apps/inventory-service/src/infrastructure/services/text-reformulation/gemini-text-reformulation.service.ts` - Provider Google Gemini
+  - `apps/inventory-service/src/infrastructure/services/text-reformulation/text-reformulation.module.ts` - Module factory
+  - `apps/inventory-service/src/infrastructure/services/text-reformulation/index.ts` - Barrel export
+- **Fichiers modifies** :
+  - `apps/inventory-service/src/infrastructure/infrastructure.module.ts` - Enregistrement TextReformulationModule
+  - `apps/inventory-service/src/application/commands/review-attention-point/review-attention-point.handler.ts` - Integration reformulation apres STT
+  - `apps/inventory-service/.env` - Ajout LLM_PROVIDER, LLM_MODEL, ANTHROPIC_API_KEY, GOOGLE_API_KEY
+  - `apps/inventory-service/src/presentation/controllers/config.controller.ts` - Exposition llmProvider et llmModel
+  - `apps/inventory-service/src/presentation/dtos/config-response.dto.ts` - Ajout champs llmProvider et llmModel
+  - `frontends/inventory-app/src/shared/types/config.types.ts` - Ajout LlmProvider et champs dans AppConfig
+  - `frontends/inventory-app/src/core/stores/config.store.ts` - Ajout llmProvider et llmModel dans le store
+- **Solution implementee** :
+  - Architecture multi-provider suivant le meme pattern factory que speech-to-text
+  - System prompt specialise pour les rapports d'inspection immobiliere francais
+  - Le VoiceNote value object stocke rawTranscription (brut) et improvedTranscription (reformule)
+  - displayTranscription retourne le texte ameliore si disponible, sinon le texte brut
+  - Try/catch dans le handler : si le LLM echoue, le texte brut est utilise (pas d'erreur bloquante)
+- **Configuration** :
+  ```env
+  LLM_ENABLED=false          # Active/desactive la reformulation
+  LLM_PROVIDER=openai        # openai | anthropic | gemini
+  LLM_MODEL=gpt-4.1-mini     # Modele specifique au provider
+  OPENAI_API_KEY=...         # Cle API OpenAI (aussi utilisee pour Whisper)
+  ANTHROPIC_API_KEY=...      # Cle API Anthropic
+  GOOGLE_API_KEY=...         # Cle API Google
+  ```
+- **Notes** :
+  - Meme si Whisper est desactive, le texte saisi manuellement passe par l'agent de reformulation
+  - Le mock service retourne le texte tel quel (mode developpement)
+  - Les configs IA sont centralisees dans le .env (STT + LLM)
+
+---
+
+### [M010] - Gestion fine des erreurs backend sur le frontend
+- **Date** : 2026-02-10
+- **Type** : IMPROVEMENT
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - Les exceptions metier du backend (ex: generation PDF sur un etat des lieux au mauvais statut) n'etaient pas correctement affichees sur le frontend
+  - Le frontend affichait un message generique au lieu du message d'erreur explicite renvoye par le backend
+  - Mise en place d'un filtre d'exceptions global sur le backend et propagation des messages d'erreur sur l'ensemble du frontend
+- **Fichiers crees** :
+  - `apps/inventory-service/src/presentation/filters/domain-exception.filter.ts` - Filtre global DomainException (EntityNotFound → 404, InvalidOperation → 409, Validation → 400)
+- **Fichiers modifies** :
+  - Backend :
+    - `apps/inventory-service/src/main.ts` - Enregistrement du DomainExceptionFilter globalement
+  - Frontend :
+    - `frontends/inventory-app/src/core/api/client.ts` - Ajout interface `ApiError`, fonction `getErrorMessage()`, preservation statusCode/code dans intercepteur
+    - `frontends/inventory-app/src/features/inspections/components/PdfActions.tsx` - Toast avec message d'erreur reel + toast succes
+    - `frontends/inventory-app/src/pages/InspectionDetailPage.tsx` - Toast erreur sur handleComplete, handleAddRoom, handleUploadPhoto
+    - `frontends/inventory-app/src/pages/AttentionPointReviewPage.tsx` - Toast erreur sur handleTextReview, handleAudioReview
+    - `frontends/inventory-app/src/pages/PropertiesPage.tsx` - Toast erreur sur handleCreateProperty
+    - `frontends/inventory-app/src/pages/PropertyDetailPage.tsx` - Toast erreur sur handleDelete
+    - `frontends/inventory-app/src/pages/InspectionFormPage.tsx` - Toast erreur sur handleSubmit
+    - `frontends/inventory-app/src/features/attention-points/components/CreateAttentionPointDialog.tsx` - Toast erreur au lieu de console.error
+- **Solution implementee** :
+  - Backend : filtre d'exception global qui mappe les DomainException vers les codes HTTP adequats avec message explicite
+  - Frontend : intercepteur Axios preserve le code et message d'erreur backend, utilitaire `getErrorMessage()` extrait le message, toast notifications sur toutes les mutations
+
+---
+
+### [M011] - Corrections audio frontend (enregistrement et lecture)
+- **Date** : 2026-02-10
+- **Type** : BUG
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - L'enregistrement audio ne fonctionnait pas correctement (absence de son a la lecture, silence non detecte)
+  - Audit complet des services audio frontend revelant 7 anomalies critiques :
+    1. Race condition : `releaseResources()` appele de facon synchrone apres `mediaRecorder.stop()`, tuant le stream avant que les evenements asynchrones `ondataavailable`/`onstop` ne se declenchent
+    2. Absence de handler `onerror` sur le MediaRecorder (erreurs silencieuses)
+    3. URL blob recree a chaque render (instabilite de la lecture `<audio>`)
+    4. Aucune detection de micro silencieux (pas de retour utilisateur)
+    5. Header `Content-Type: multipart/form-data` defini manuellement (casse le boundary multipart)
+    6. Nom de fichier audio hardcode `.webm` quel que soit le codec reel
+    7. `inspectionId` hardcode a `'current-inspection'` dans ReviewForm
+- **Fichiers modifies** :
+  - `frontends/inventory-app/src/features/attention-points/hooks/useAudioRecorder.ts`
+    - Chaine de fallback MIME type robuste (`audio/webm;codecs=opus` → `audio/webm` → `audio/ogg;codecs=opus` → `audio/mp4;codecs=aac`)
+    - Export `getFileExtension()` pour extension dynamique
+    - Ajout `audioLevel` state (metering temps reel via AnalyserNode)
+    - Ajout `onerror` handler sur MediaRecorder
+    - Verification piste audio active apres `getUserMedia`
+    - Messages d'erreur specifiques (NotAllowedError, NotFoundError)
+    - Resources liberees dans `onstop` handler (plus de race condition)
+  - `frontends/inventory-app/src/features/attention-points/components/AudioReviewInput.tsx`
+    - Consommation `audioLevel` pour detection micro silencieux (avertissement apres 3s)
+    - Affichage taille du fichier audio en Ko
+    - URL blob stabilise via `useMemo` + cleanup `useEffect`
+  - `frontends/inventory-app/src/features/attention-points/components/ReviewForm.tsx`
+    - Prop `inspectionId` au lieu du placeholder hardcode
+    - Extension fichier dynamique via `getFileExtension()`
+    - Validation `audioBlob.size > 0`
+  - `frontends/inventory-app/src/pages/AttentionPointReviewPage.tsx`
+    - Chargement des inspections de la propriete
+    - Selection automatique de l'inspection IN_PROGRESS la plus recente
+    - Passage de `inspectionId` au `ReviewForm`
+  - `frontends/inventory-app/src/features/attention-points/api/attention-points.api.ts`
+    - Suppression du header `Content-Type: multipart/form-data` (Axios gere automatiquement le boundary pour FormData)
+  - `frontends/inventory-app/src/features/inspections/api/inspections.api.ts`
+    - Idem : suppression du header `Content-Type: multipart/form-data` sur uploadPhoto
+  - `frontends/inventory-app/src/features/attention-points/hooks/useCreateAttentionPointWithPhotos.ts`
+    - Extension fichier dynamique via `getFileExtension()`
+    - Validation `audioBlob.size > 0`
+- **Autre correction liee** :
+  - `frontends/inventory-app/src/shared/components/layout/Layout.tsx` - Ajout `useConfig()` pour charger la config au demarrage (le mode whisper n'etait pas active)
+
+---
+
 ## Historique des Modifications
 
 <!-- Les modifications terminees seront listees ici avec leur date de completion -->
@@ -285,6 +412,9 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M006]** - Separation photos 360 et photos des points d'attention (2026-02-06)
 - **[M007]** - Filtre par piece sur la page Points d'attention (2026-02-06)
 - **[M008]** - Images sample pour le seed de donnees (2026-02-06)
+- **[M009]** - Agent IA de reformulation de texte (2026-02-10)
+- **[M010]** - Gestion fine des erreurs backend sur le frontend (2026-02-10)
+- **[M011]** - Corrections audio frontend (2026-02-10)
 
 ---
 
@@ -293,15 +423,18 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 ### Bugs
 - **[M001]** - Header chevauche les boutons des composants - TERMINE
 - **[M003]** - Erreur 500 lors de la creation d'un point d'attention - TERMINE
+- **[M011]** - Corrections audio frontend (enregistrement et lecture) - TERMINE
 
 ### Features
 - **[M002]** - Creation de points d'attention depuis l'ecran Etats des lieux - TERMINE
 - **[M005]** - Navigation depuis les cartes de pieces vers les points d'attention - TERMINE
 - **[M007]** - Filtre par piece sur la page Points d'attention - TERMINE
+- **[M009]** - Agent IA de reformulation de texte - TERMINE
 
 ### Improvements
 - **[M004]** - Reactivite frontend apres operations CRUD - TERMINE
 - **[M008]** - Images sample pour le seed de donnees - TERMINE
+- **[M010]** - Gestion fine des erreurs backend sur le frontend - TERMINE
 
 ### UI/UX
 - **[M006]** - Separation photos 360 et photos des points d'attention - TERMINE
@@ -325,6 +458,11 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M007]** Filtre par piece sur la page Points d'attention
 - **[M008]** Images sample et amelioration du script db:seed
 
+### Session du 2026-02-10
+- **[M009]** Agent IA de reformulation de texte (multi-provider : OpenAI, Anthropic, Gemini)
+- **[M010]** Gestion fine des erreurs backend sur le frontend (DomainExceptionFilter + toast notifications)
+- **[M011]** Corrections audio frontend : race condition, detection micro silencieux, Content-Type multipart, inspectionId dynamique
+
 ---
 
-*Derniere mise a jour : 2026-02-06*
+*Derniere mise a jour : 2026-02-10*

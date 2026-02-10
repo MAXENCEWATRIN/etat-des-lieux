@@ -1,5 +1,5 @@
 import { CommandHandler, ICommandHandler, EventBus } from '@nestjs/cqrs';
-import { Inject } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
 import { ReviewAttentionPointCommand } from './review-attention-point.command';
 import {
   IInspectionRepository,
@@ -17,6 +17,10 @@ import {
   ISpeechToTextService,
   SPEECH_TO_TEXT_SERVICE,
 } from '../../../infrastructure/services/speech-to-text/speech-to-text.interface';
+import {
+  ITextReformulationService,
+  TEXT_REFORMULATION_SERVICE,
+} from '../../../infrastructure/services/text-reformulation/text-reformulation.interface';
 
 interface ReviewResult {
   reviewId: string;
@@ -29,6 +33,8 @@ interface ReviewResult {
 export class ReviewAttentionPointHandler
   implements ICommandHandler<ReviewAttentionPointCommand, ReviewResult>
 {
+  private readonly logger = new Logger(ReviewAttentionPointHandler.name);
+
   constructor(
     @Inject(INSPECTION_REPOSITORY)
     private readonly inspectionRepository: IInspectionRepository,
@@ -36,6 +42,8 @@ export class ReviewAttentionPointHandler
     private readonly attentionPointRepository: IAttentionPointRepository,
     @Inject(SPEECH_TO_TEXT_SERVICE)
     private readonly speechToTextService: ISpeechToTextService,
+    @Inject(TEXT_REFORMULATION_SERVICE)
+    private readonly textReformulationService: ITextReformulationService,
     private readonly eventBus: EventBus,
   ) {}
 
@@ -59,12 +67,32 @@ export class ReviewAttentionPointHandler
     const input = command.audioBuffer ?? command.textInput!;
     const transcriptionResult = await this.speechToTextService.transcribe(input);
 
-    // Create voice note
-    const voiceNote = VoiceNote.create(
+    // Create voice note with raw transcription
+    let voiceNote = VoiceNote.create(
       transcriptionResult.text,
-      null, // No improved transcription for now
+      null,
       transcriptionResult.duration ?? null,
     );
+
+    // Reformulate text via LLM agent
+    try {
+      const reformulation = await this.textReformulationService.reformulate(
+        transcriptionResult.text,
+        {
+          roomName: attentionPoint.roomName,
+          category: attentionPoint.category,
+        },
+      );
+      voiceNote = voiceNote.withImprovedTranscription(reformulation.text);
+      this.logger.debug(
+        `Text reformulated by ${reformulation.provider}` +
+          (reformulation.tokensUsed ? ` (${reformulation.tokensUsed} tokens)` : ''),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Text reformulation failed, keeping raw text: ${error instanceof Error ? error.message : error}`,
+      );
+    }
 
     // Convert photo IDs
     const photos360Ids = command.photos360Ids.map((id) => Photo360Id.fromString(id));

@@ -15,10 +15,12 @@ import {
 } from '@shared/components/ui';
 import { TextReviewInput } from './TextReviewInput';
 import { AudioReviewInput } from './AudioReviewInput';
+import { getFileExtension } from '../hooks/useAudioRecorder';
 import { PointStatus } from '@shared/types/enums';
 import type { SpeechToTextMode } from '@shared/types/config.types';
 
 interface ReviewFormProps {
+  inspectionId: string;
   mode: SpeechToTextMode;
   currentStatus: PointStatus;
   onTextSubmit: (data: {
@@ -44,6 +46,7 @@ const STATUS_OPTIONS = [
 ];
 
 export function ReviewForm({
+  inspectionId,
   mode,
   currentStatus,
   onTextSubmit,
@@ -53,10 +56,6 @@ export function ReviewForm({
   const [newStatus, setNewStatus] = useState<PointStatus>(PointStatus.STABLE);
   const [textInput, setTextInput] = useState('');
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
-
-  // For simplicity, we'll use a placeholder inspection ID
-  // In real implementation, this would come from a selector or context
-  const inspectionId = 'current-inspection';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,8 +68,9 @@ export function ReviewForm({
         textInput: textInput.trim(),
       });
     } else {
-      if (!audioBlob) return;
-      const audioFile = new File([audioBlob], 'review.webm', {
+      if (!audioBlob || audioBlob.size === 0) return;
+      const ext = getFileExtension(audioBlob.type);
+      const audioFile = new File([audioBlob], `review.${ext}`, {
         type: audioBlob.type,
       });
       onAudioSubmit({
@@ -81,7 +81,10 @@ export function ReviewForm({
     }
   };
 
-  const isValid = mode === 'mock' ? textInput.trim().length > 0 : audioBlob !== null;
+  const isValid =
+    mode === 'mock'
+      ? textInput.trim().length > 0
+      : audioBlob !== null && audioBlob.size > 0;
 
   return (
     <Card>

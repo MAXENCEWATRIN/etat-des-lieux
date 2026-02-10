@@ -16,11 +16,17 @@ export class ConfigController {
       'SPEECH_TO_TEXT_PROVIDER',
       'mock',
     );
-    const llmEnabled = this.configService.get<string>('LLM_ENABLED', 'false');
+    const llmEnabled = this.configService.get<string>('LLM_ENABLED', 'false') === 'true';
 
     return {
       speechToTextMode: speechToTextProvider === 'whisper' ? 'whisper' : 'mock',
-      llmEnabled: llmEnabled === 'true',
+      llmEnabled,
+      llmProvider: llmEnabled
+        ? this.configService.get<string>('LLM_PROVIDER', 'openai')
+        : undefined,
+      llmModel: llmEnabled
+        ? this.configService.get<string>('LLM_MODEL', 'gpt-4.1-mini')
+        : undefined,
     };
   }
 }

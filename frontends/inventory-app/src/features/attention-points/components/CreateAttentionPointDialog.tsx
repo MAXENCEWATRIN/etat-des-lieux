@@ -9,12 +9,14 @@ import {
   Input,
   Label,
 } from '@shared/components/ui';
+import { toast } from '@shared/components/ui/Toast';
 import { useConfigStore } from '@core/stores/config.store';
 import { TextReviewInput } from './TextReviewInput';
 import { AudioReviewInput } from './AudioReviewInput';
 import { PhotoUploadGrid } from './PhotoUploadGrid';
 import { CategorySelect } from './CategorySelect';
 import { useCreateAttentionPointWithPhotos } from '../hooks/useCreateAttentionPointWithPhotos';
+import { getErrorMessage } from '@core/api/client';
 import { PointCategory } from '@shared/types/enums';
 import type { Room } from '@shared/types/inspection.types';
 
@@ -76,8 +78,11 @@ export function CreateAttentionPointDialog({
 
       onClose();
     } catch (error) {
-      // Error is handled by the mutation and displayed via progress
-      console.error('Failed to create attention point:', error);
+      toast({
+        title: "Erreur de creation",
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
     }
   };
 
