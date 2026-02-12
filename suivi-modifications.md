@@ -492,6 +492,74 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ---
 
+### [M015] - Description audio des pieces (Room Audio Description)
+- **Date** : 2026-02-12
+- **Type** : FEATURE
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - Ajout d'une fonctionnalite de description audio libre pour chaque piece
+  - Le gestionnaire enregistre un audio, transcrit via Whisper, reformule par LLM
+  - Les deux versions (brute et amelioree) sont stockees et consultables
+  - Section "Descriptions audio" visible sur la page Points d'attention
+  - Bouton "Description audio de la piece" sur les RoomCards (uniquement en mode Whisper)
+  - Architecture future-proof pour parsing par agent IA
+- **Fichiers crees** :
+  - Backend :
+    - `apps/inventory-service/src/infrastructure/persistence/drizzle/schema/room-descriptions.schema.ts` - Table Drizzle avec FK inspections + rooms
+    - `apps/inventory-service/src/domain/identifiers/room-description.id.ts` - Identifiant UUID
+    - `apps/inventory-service/src/domain/entities/room-description.entity.ts` - Entite standalone DDD
+    - `apps/inventory-service/src/domain/repositories/room-description.repository.interface.ts` - Interface repository
+    - `apps/inventory-service/src/domain/exceptions/room-description-not-found.exception.ts` - Exception metier
+    - `apps/inventory-service/src/infrastructure/persistence/repositories/room-description.repository.ts` - Implementation Drizzle (join inspections pour findByPropertyId)
+    - `apps/inventory-service/src/application/commands/create-room-description/` - Command + Handler (STT + LLM pipeline)
+    - `apps/inventory-service/src/application/commands/update-room-description/` - Command + Handler
+    - `apps/inventory-service/src/application/commands/delete-room-description/` - Command + Handler
+    - `apps/inventory-service/src/application/queries/get-room-descriptions/` - 2 Query Handlers (by inspection, by property)
+    - `apps/inventory-service/src/presentation/dtos/room-description.dto.ts` - DTOs request/response
+    - `apps/inventory-service/src/presentation/controllers/room-descriptions.controller.ts` - REST controller (POST multipart, GET, PATCH, DELETE)
+  - Frontend :
+    - `frontends/inventory-app/src/shared/types/room-description.types.ts` - Types TypeScript
+    - `frontends/inventory-app/src/features/room-descriptions/api/room-descriptions.api.ts` - API client (FormData sans Content-Type manuel)
+    - `frontends/inventory-app/src/features/room-descriptions/hooks/useRoomDescriptions.ts` - Query hooks + cache key factory
+    - `frontends/inventory-app/src/features/room-descriptions/hooks/useRoomDescriptionMutations.ts` - Mutation hooks (create, update, delete)
+    - `frontends/inventory-app/src/features/room-descriptions/components/AudioDescriptionDialog.tsx` - Modale enregistrement audio
+    - `frontends/inventory-app/src/features/room-descriptions/components/RoomDescriptionCard.tsx` - Card apercu
+    - `frontends/inventory-app/src/features/room-descriptions/components/RoomDescriptionDetail.tsx` - Modale detail (2 colonnes, editable)
+    - `frontends/inventory-app/src/features/room-descriptions/components/RoomDescriptionsList.tsx` - Liste filtrable
+    - Barrels : `components/index.ts`, `hooks/index.ts`, `index.ts`
+- **Fichiers modifies** :
+  - Backend :
+    - `apps/inventory-service/src/infrastructure/persistence/drizzle/schema/index.ts` - Export schema
+    - `apps/inventory-service/src/domain/identifiers/index.ts` - Export RoomDescriptionId
+    - `apps/inventory-service/src/domain/entities/index.ts` - Export RoomDescription
+    - `apps/inventory-service/src/domain/repositories/index.ts` - Export repository interface + token
+    - `apps/inventory-service/src/domain/exceptions/index.ts` - Export exception
+    - `apps/inventory-service/src/infrastructure/persistence/repositories/repositories.module.ts` - Provider registration
+    - `apps/inventory-service/src/application/commands/index.ts` - 3 new exports
+    - `apps/inventory-service/src/application/queries/index.ts` - 1 new export
+    - `apps/inventory-service/src/application/application.module.ts` - 5 new handlers
+    - `apps/inventory-service/src/presentation/dtos/index.ts` - Export DTOs
+    - `apps/inventory-service/src/presentation/controllers/index.ts` - Export controller
+    - `apps/inventory-service/src/presentation/presentation.module.ts` - Register controller
+  - Frontend :
+    - `frontends/inventory-app/src/shared/types/index.ts` - Export room-description types
+    - `frontends/inventory-app/src/features/inspections/components/RoomCard.tsx` - +prop `onStartAudioDescription`, +bouton Mic
+    - `frontends/inventory-app/src/features/inspections/components/RoomList.tsx` - +prop `onStartAudioDescription`, passthrough
+    - `frontends/inventory-app/src/pages/InspectionDetailPage.tsx` - +state audioDescriptionRoom, +AudioDescriptionDialog, conditionnel whisper
+    - `frontends/inventory-app/src/pages/AttentionPointsPage.tsx` - +section RoomDescriptionsList
+- **Architecture** :
+  - `RoomDescription` est une entite standalone (pas dans l'aggregate InventoryInspection)
+  - Cycle CRUD independant, requete cross-inspection possible (par propriete)
+  - Reutilise useAudioRecorder, AudioWaveform, getFileExtension depuis attention-points
+  - Pipeline : audio → STT (Whisper) → LLM reformulation (try/catch) → save
+- **Notes** :
+  - Necessite `npx drizzle-kit push` pour creer la table `room_descriptions`
+  - Le bouton n'apparait que si `speechToTextMode === 'whisper'`
+  - Future-proofing : l'architecture prevoit qu'un agent IA puisse parser les transcriptions
+
+---
+
 ## Historique des Modifications
 
 <!-- Les modifications terminees seront listees ici avec leur date de completion -->
@@ -512,6 +580,7 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M012]** - Navigation depuis la page Biens vers les Etats des lieux (2026-02-11)
 - **[M013]** - Configuration des pieces par bien + auto-creation dans les etats des lieux (2026-02-11)
 - **[M014]** - Suppression du statut DRAFT dans le cycle de vie des inspections (2026-02-12)
+- **[M015]** - Description audio des pieces (Room Audio Description) (2026-02-12)
 
 ---
 
@@ -529,6 +598,7 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M009]** - Agent IA de reformulation de texte - TERMINE
 - **[M012]** - Navigation depuis la page Biens vers les Etats des lieux - TERMINE
 - **[M013]** - Configuration des pieces par bien + auto-creation dans les etats des lieux - TERMINE
+- **[M015]** - Description audio des pieces (Room Audio Description) - TERMINE
 
 ### Refactors
 - **[M014]** - Suppression du statut DRAFT dans le cycle de vie des inspections - TERMINE
@@ -573,6 +643,7 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ### Session du 2026-02-12
 - **[M014]** Suppression du statut DRAFT : simplification du cycle de vie des inspections (IN_PROGRESS → COMPLETED → SIGNED)
+- **[M015]** Description audio des pieces : enregistrement audio libre par piece, transcription STT + reformulation LLM, consultation/edition sur page Points d'attention
 
 ---
 

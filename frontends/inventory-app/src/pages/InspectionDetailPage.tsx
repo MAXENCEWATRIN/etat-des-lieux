@@ -6,8 +6,10 @@ import { toast } from '@shared/components/ui/Toast';
 import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions } from '@features/inspections';
 import { Photo360Viewer } from '@features/photos';
 import { CreateAttentionPointDialog } from '@features/attention-points';
+import { AudioDescriptionDialog } from '@features/room-descriptions';
 import { useInspection, useCompleteInspection, useAddRoom, useUploadPhoto } from '@features/inspections';
 import { useProperty } from '@features/properties';
+import { useConfigStore } from '@core/stores/config.store';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { getErrorMessage } from '@core/api/client';
@@ -19,11 +21,14 @@ export function InspectionDetailPage() {
   const navigate = useNavigate();
   const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
   const [selectedRoomForAttention, setSelectedRoomForAttention] = useState<Room | null>(null);
+  const [audioDescriptionRoom, setAudioDescriptionRoom] = useState<Room | null>(null);
   const [viewerState, setViewerState] = useState<{
     isOpen: boolean;
     photos: { id: string; url: string }[];
     currentIndex: number;
   }>({ isOpen: false, photos: [], currentIndex: 0 });
+
+  const speechToTextMode = useConfigStore((state) => state.speechToTextMode);
 
   const { data: inspection, isLoading, error } = useInspection(id!);
   const { data: property } = useProperty(inspection?.propertyId ?? '');
@@ -217,6 +222,11 @@ export function InspectionDetailPage() {
           canCreateAttentionPoint={canEdit}
           onCreateAttentionPoint={handleCreateAttentionPoint}
           onNavigateToAttentionPoints={(room) => handleNavigateToAttentionPoints(room)}
+          onStartAudioDescription={
+            speechToTextMode === 'whisper'
+              ? (room) => setAudioDescriptionRoom(room)
+              : undefined
+          }
         />
 
         <AddRoomDialog
@@ -233,6 +243,15 @@ export function InspectionDetailPage() {
             room={selectedRoomForAttention}
             inspectionId={id!}
             propertyId={inspection.propertyId}
+          />
+        )}
+
+        {audioDescriptionRoom && (
+          <AudioDescriptionDialog
+            isOpen={true}
+            onClose={() => setAudioDescriptionRoom(null)}
+            room={audioDescriptionRoom}
+            inspectionId={id!}
           />
         )}
       </div>

@@ -13,3 +13,8 @@ export {
   PROPERTY_REPOSITORY,
   Property,
 } from './property.repository.interface';
+
+export {
+  IRoomDescriptionRepository,
+  ROOM_DESCRIPTION_REPOSITORY,
+} from './room-description.repository.interface';

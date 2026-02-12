@@ -1,4 +1,4 @@
-import { Camera, Image, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Camera, Image, AlertTriangle, ChevronRight, Mic } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { Photo360Thumbnail } from '@features/photos';
 import type { Room } from '@shared/types/inspection.types';
@@ -14,6 +14,7 @@ interface RoomCardProps {
   canCreateAttentionPoint?: boolean;
   onCreateAttentionPoint?: () => void;
   onNavigateToAttentionPoints?: () => void;
+  onStartAudioDescription?: () => void;
 }
 
 export function RoomCard({
@@ -25,6 +26,7 @@ export function RoomCard({
   canCreateAttentionPoint = false,
   onCreateAttentionPoint,
   onNavigateToAttentionPoints,
+  onStartAudioDescription,
 }: RoomCardProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -133,6 +135,18 @@ export function RoomCard({
               >
                 <AlertTriangle className="h-4 w-4 mr-2" />
                 Signaler un probleme
+              </Button>
+            )}
+
+            {canEdit && onStartAudioDescription && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={onStartAudioDescription}
+              >
+                <Mic className="h-4 w-4 mr-2" />
+                Description audio de la piece
               </Button>
             )}
           </div>

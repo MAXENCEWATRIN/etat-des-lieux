@@ -11,6 +11,7 @@ interface RoomListProps {
   canCreateAttentionPoint?: boolean;
   onCreateAttentionPoint?: (room: Room) => void;
   onNavigateToAttentionPoints?: (room: Room) => void;
+  onStartAudioDescription?: (room: Room) => void;
 }
 
 export function RoomList({
@@ -22,6 +23,7 @@ export function RoomList({
   canCreateAttentionPoint = false,
   onCreateAttentionPoint,
   onNavigateToAttentionPoints,
+  onStartAudioDescription,
 }: RoomListProps) {
   if (!rooms.length) {
     return (
@@ -48,6 +50,9 @@ export function RoomList({
           }
           onNavigateToAttentionPoints={
             onNavigateToAttentionPoints ? () => onNavigateToAttentionPoints(room) : undefined
+          }
+          onStartAudioDescription={
+            onStartAudioDescription ? () => onStartAudioDescription(room) : undefined
           }
         />
       ))}

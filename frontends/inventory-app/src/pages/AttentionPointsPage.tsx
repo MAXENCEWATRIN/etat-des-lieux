@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui';
 import { AttentionPointCard } from '@features/attention-points';
+import { RoomDescriptionsList } from '@features/room-descriptions';
 import { useProperties } from '@features/properties';
 import { useAllAttentionPoints } from '@features/attention-points/hooks/useAllAttentionPoints';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
@@ -237,6 +238,15 @@ export function AttentionPointsPage() {
         <EmptyState
           title="Aucun point d'attention"
           description="Les points d'attention seront crees lors des inspections."
+        />
+      )}
+
+      {/* Room audio descriptions section */}
+      {properties && properties.length > 0 && (
+        <RoomDescriptionsList
+          propertyIds={properties.map((p) => p.id)}
+          selectedPropertyId={selectedPropertyId}
+          selectedRoom={selectedRoom}
         />
       )}
     </div>
