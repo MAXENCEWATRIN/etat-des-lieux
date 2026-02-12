@@ -68,6 +68,7 @@ export class DrizzlePropertyRepository implements IPropertyRepository {
       propertyType: row.propertyType,
       surfaceM2: row.surfaceM2,
       ownerId: row.ownerId,
+      roomConfigs: row.roomConfigs ?? [],
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };
@@ -83,6 +84,7 @@ export class DrizzlePropertyRepository implements IPropertyRepository {
       propertyType: property.propertyType,
       surfaceM2: property.surfaceM2,
       ownerId: property.ownerId,
+      roomConfigs: property.roomConfigs,
       createdAt: property.createdAt,
       updatedAt: property.updatedAt,
     };

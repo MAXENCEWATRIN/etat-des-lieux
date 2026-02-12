@@ -1,12 +1,18 @@
 import { PropertyId } from '../identifiers';
 import { PropertyAddress } from '../value-objects';
 
+export interface RoomConfig {
+  type: string;
+  count: number;
+}
+
 export interface Property {
   id: PropertyId;
   address: PropertyAddress;
   propertyType: string;
   surfaceM2: number | null;
   ownerId: string | null;
+  roomConfigs: RoomConfig[];
   createdAt: Date;
   updatedAt: Date;
 }

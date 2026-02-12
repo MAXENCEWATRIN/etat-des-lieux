@@ -1,6 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building2, MapPin, Ruler, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
+import { Badge } from '@shared/components/ui/Badge';
 import { toast } from '@shared/components/ui/Toast';
 import { useProperty, useDeleteProperty } from '@features/properties';
 import { useInspections } from '@features/inspections';
@@ -10,6 +11,8 @@ import { AttentionPointCard } from '@features/attention-points';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { getErrorMessage } from '@core/api/client';
+import { ROOM_TYPE_MAP } from '@shared/constants/room-types';
+import { RoomType } from '@shared/types/enums';
 
 export function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -122,6 +125,36 @@ export function PropertyDetailPage() {
         </Card>
       </div>
 
+      {property.roomConfigs && property.roomConfigs.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Pieces du bien ({property.roomConfigs.reduce((sum, c) => sum + c.count, 0)})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-3">
+              {property.roomConfigs.map((config) => {
+                const roomType = ROOM_TYPE_MAP[config.type as RoomType];
+                if (!roomType) return null;
+                const { Icon, label } = roomType;
+                return (
+                  <div key={config.type} className="flex items-center gap-1.5 text-sm">
+                    <Icon className="h-4 w-4 text-primary" />
+                    <span>{label}</span>
+                    {config.count > 1 && (
+                      <Badge variant="secondary" className="text-xs px-1.5 py-0">
+                        x{config.count}
+                      </Badge>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Etats des lieux</h2>
@@ -133,7 +166,7 @@ export function PropertyDetailPage() {
           </Link>
         </div>
         {inspections && inspections.length > 0 ? (
-          <InspectionList inspections={inspections} isLoading={false} error={null} />
+          <InspectionList inspections={inspections} isLoading={false} error={null} onInspectionClick={(inspection) => navigate(`/inspections/${inspection.id}`)} />
         ) : (
           <EmptyState
             title="Aucun etat des lieux"

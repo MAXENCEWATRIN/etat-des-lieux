@@ -127,6 +127,8 @@
   Phase 9 : Finalisation
 
   24. Intégration complète
+    - Génération/récupération de fake datas pour le test
+    - Populer la base de données avec de faux cas fonctionnels
     - Tests manuels du workflow complet
     - Corrections bugs
     - Polissage UI

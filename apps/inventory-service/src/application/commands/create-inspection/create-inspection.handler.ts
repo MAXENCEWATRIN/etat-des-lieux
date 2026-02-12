@@ -39,6 +39,21 @@ export class CreateInspectionHandler
       command.scheduledDate,
     );
 
+    // Auto-create rooms from property configuration
+    if (property.roomConfigs && property.roomConfigs.length > 0) {
+      let orderIndex = 0;
+      for (const config of property.roomConfigs) {
+        const label = this.getRoomLabel(config.type);
+        if (config.count === 1) {
+          inspection.addRoom(label, orderIndex++);
+        } else {
+          for (let i = 1; i <= config.count; i++) {
+            inspection.addRoom(`${label} ${i}`, orderIndex++);
+          }
+        }
+      }
+    }
+
     // Persist
     await this.inspectionRepository.save(inspection);
 
@@ -46,5 +61,21 @@ export class CreateInspectionHandler
     inspection.domainEvents.forEach((event) => this.eventBus.publish(event));
 
     return inspection.id.value;
+  }
+
+  private getRoomLabel(type: string): string {
+    const labels: Record<string, string> = {
+      KITCHEN: 'Cuisine',
+      LIVING_ROOM: 'Salon',
+      DINING_ROOM: 'Salle a manger',
+      BEDROOM: 'Chambre',
+      OFFICE: 'Bureau',
+      BATHROOM: 'Salle de bain',
+      SHOWER_ROOM: 'Salle de douche',
+      TOILET: 'Toilettes',
+      BATHROOM_WITH_TOILET: 'Salle de bain avec WC',
+      BALCONY_TERRACE: 'Balcon / Terrasse',
+    };
+    return labels[type] ?? type;
   }
 }

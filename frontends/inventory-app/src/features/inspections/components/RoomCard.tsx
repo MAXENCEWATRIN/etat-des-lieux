@@ -2,6 +2,8 @@ import { Camera, Image, AlertTriangle, ChevronRight } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { Photo360Thumbnail } from '@features/photos';
 import type { Room } from '@shared/types/inspection.types';
+import { ROOM_TYPE_MAP } from '@shared/constants/room-types';
+import { getRoomTypeFromName } from '@shared/utils/room-type-from-name';
 
 interface RoomCardProps {
   room: Room;
@@ -37,6 +39,9 @@ export function RoomCard({
     thumbnail: photo.thumbnailUrl ?? photo.storageUrl,
   }));
 
+  const roomType = getRoomTypeFromName(room.name);
+  const RoomIcon = roomType ? ROOM_TYPE_MAP[roomType]?.Icon : null;
+
   const handleCardClick = (e: React.MouseEvent) => {
     // Don't trigger navigation if clicking on buttons or inputs
     const target = e.target as HTMLElement;
@@ -57,7 +62,10 @@ export function RoomCard({
     >
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base">{room.name}</CardTitle>
+          <CardTitle className="text-base flex items-center gap-2">
+            {RoomIcon && <RoomIcon className="h-4 w-4 text-primary" />}
+            {room.name}
+          </CardTitle>
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">
               {room.photos360.length} photo{room.photos360.length !== 1 ? 's' : ''}

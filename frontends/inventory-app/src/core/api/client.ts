@@ -26,6 +26,15 @@ export const apiClient = axios.create({
   },
 });
 
+// When sending FormData, remove the default Content-Type header
+// so that Axios auto-sets multipart/form-data with the correct boundary
+apiClient.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type'];
+  }
+  return config;
+});
+
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {

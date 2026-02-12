@@ -10,8 +10,16 @@ import {
   SelectValue,
 } from '@shared/components/ui/Select';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@shared/components/ui/Card';
+import { Badge } from '@shared/components/ui/Badge';
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from '@shared/components/ui/Accordion';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
-import type { CreatePropertyInput, Property } from '@shared/types/property.types';
+import type { CreatePropertyInput, Property, RoomConfig } from '@shared/types/property.types';
+import { RoomPicker } from './RoomPicker';
 
 interface PropertyFormProps {
   property?: Property;
@@ -41,11 +49,18 @@ export function PropertyForm({
     country: property?.address.country || 'France',
     propertyType: property?.propertyType || 'apartment',
     surfaceM2: property?.surfaceM2 || undefined,
+    roomConfigs: property?.roomConfigs || [],
   });
 
   const handleChange = (field: keyof CreatePropertyInput, value: string | number) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
+
+  const handleRoomConfigsChange = (configs: RoomConfig[]) => {
+    setFormData((prev) => ({ ...prev, roomConfigs: configs }));
+  };
+
+  const totalRooms = (formData.roomConfigs ?? []).reduce((sum, c) => sum + c.count, 0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,6 +152,25 @@ export function PropertyForm({
               />
             </div>
           </div>
+
+          <Accordion type="single" collapsible>
+            <AccordionItem value="rooms">
+              <AccordionTrigger>
+                <div className="flex items-center gap-2">
+                  Pieces du bien
+                  {totalRooms > 0 && (
+                    <Badge variant="secondary">{totalRooms}</Badge>
+                  )}
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <RoomPicker
+                  value={formData.roomConfigs ?? []}
+                  onChange={handleRoomConfigsChange}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </CardContent>
         <CardFooter className="flex justify-end gap-2">
           {onCancel && (

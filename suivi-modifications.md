@@ -398,6 +398,72 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ---
 
+### [M012] - Navigation depuis la page Biens vers les Etats des lieux
+- **Date** : 2026-02-11
+- **Type** : FEATURE
+- **Statut** : TERMINE
+- **Priorite** : Basse
+- **Description** :
+  - Permettre de cliquer sur une carte d'etat des lieux dans la page de detail d'un bien pour naviguer vers la page de detail de cet etat des lieux
+  - L'infrastructure etait deja en place (prop `onInspectionClick` sur `InspectionList`, style `cursor-pointer` conditionnel sur `InspectionCard`)
+  - Il manquait uniquement le passage du handler dans `PropertyDetailPage`
+- **Fichiers modifies** :
+  - `frontends/inventory-app/src/pages/PropertyDetailPage.tsx` - Ajout du handler `onInspectionClick` sur `<InspectionList>` avec navigation vers `/inspections/:id`
+- **Solution implementee** :
+  - Passage de `onInspectionClick={(inspection) => navigate(`/inspections/${inspection.id}`)}` au composant `InspectionList`
+  - Les cartes d'inspection affichent maintenant un curseur pointer et un effet hover
+  - Le clic sur une carte redirige vers `/inspections/:id`
+
+---
+
+### [M013] - Configuration des pieces par bien + auto-creation dans les etats des lieux
+- **Date** : 2026-02-11
+- **Type** : FEATURE
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - Definir la composition des pieces d'un bien a la creation (types + quantites via RoomPicker)
+  - Visualiser cette composition sur la page de detail du bien avec des icones MDI
+  - Auto-creer les pieces lors de la creation d'un etat des lieux (depuis roomConfigs du bien)
+  - Afficher les icones de type de piece dans RoomCard et AttentionPointCard (reverse-lookup nom → type)
+  - 10 types de pieces : Cuisine, Salon, Salle a manger, Chambre, Bureau, Salle de bain, Salle de douche, Toilettes, Salle de bain avec WC, Balcon / Terrasse
+- **Fichiers crees** :
+  - `libs/shared-kernel/src/enums/room-type.enum.ts` - Enum RoomType (10 valeurs)
+  - `frontends/inventory-app/src/shared/constants/room-types.ts` - ROOM_TYPE_CONFIGS et ROOM_TYPE_MAP avec icones react-icons/md
+  - `frontends/inventory-app/src/shared/utils/room-type-from-name.ts` - Utilitaire getRoomTypeFromName (reverse-lookup nom → type)
+  - `frontends/inventory-app/src/features/properties/components/RoomPicker.tsx` - Grille interactive de selection des pieces avec compteurs
+- **Fichiers modifies** :
+  - Backend :
+    - `libs/shared-kernel/src/enums/index.ts` - Export RoomType
+    - `apps/inventory-service/src/domain/repositories/property.repository.interface.ts` - Ajout RoomConfig interface et roomConfigs a Property
+    - `apps/inventory-service/src/infrastructure/persistence/drizzle/schema/properties.schema.ts` - Colonne JSONB room_configs
+    - `apps/inventory-service/src/infrastructure/persistence/repositories/property.repository.ts` - Mapping roomConfigs toDomain/toPersistence
+    - `apps/inventory-service/src/presentation/dtos/property.dto.ts` - RoomConfigDto + roomConfigs dans Create/Update/ResponseDto
+    - `apps/inventory-service/src/presentation/controllers/properties.controller.ts` - roomConfigs dans create/update/toResponseDto
+    - `apps/inventory-service/src/application/commands/create-inspection/create-inspection.handler.ts` - Auto-creation des pieces depuis roomConfigs
+  - Frontend :
+    - `frontends/inventory-app/src/shared/types/enums.ts` - Miroir enum RoomType
+    - `frontends/inventory-app/src/shared/types/property.types.ts` - RoomConfig interface + roomConfigs dans Property/CreatePropertyInput/UpdatePropertyInput
+    - `frontends/inventory-app/src/features/properties/components/PropertyForm.tsx` - Integration RoomPicker dans accordeon
+    - `frontends/inventory-app/src/features/properties/components/index.ts` - Export RoomPicker
+    - `frontends/inventory-app/src/pages/PropertyDetailPage.tsx` - Card pieces du bien avec icones MDI
+    - `frontends/inventory-app/src/features/inspections/components/RoomCard.tsx` - Icone MDI a cote du nom de piece
+    - `frontends/inventory-app/src/features/attention-points/components/AttentionPointCard.tsx` - Icone MDI (fallback DoorOpen)
+    - `frontends/inventory-app/src/features/properties/components/PropertyCard.tsx` - Badge nombre de pieces
+- **Dependances ajoutees** :
+  - `react-icons` (frontend) - Icones Material Design (MdKitchen, MdWeekend, etc.)
+- **Solution implementee** :
+  - Backend : colonne JSONB `room_configs` sur la table properties, validation via class-validator/class-transformer
+  - Auto-creation : le handler CreateInspection itere sur roomConfigs du bien et appelle addRoom pour chaque piece (avec numerotation si count > 1)
+  - Frontend : RoomPicker = grille de boutons cliquables (selectionne/incremente, pastille X pour decrementer)
+  - Reverse-lookup : getRoomTypeFromName compare le nom de piece aux labels connus pour determiner le type et afficher l'icone correspondante
+- **Notes** :
+  - Necessite `npx drizzle-kit push` pour ajouter la colonne JSONB en base
+  - Les biens existants ont roomConfigs = [] (valeur par defaut)
+  - Les pieces sont nommees en francais (ex: "Chambre 1", "Chambre 2" si count=2)
+
+---
+
 ## Historique des Modifications
 
 <!-- Les modifications terminees seront listees ici avec leur date de completion -->
@@ -415,6 +481,8 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M009]** - Agent IA de reformulation de texte (2026-02-10)
 - **[M010]** - Gestion fine des erreurs backend sur le frontend (2026-02-10)
 - **[M011]** - Corrections audio frontend (2026-02-10)
+- **[M012]** - Navigation depuis la page Biens vers les Etats des lieux (2026-02-11)
+- **[M013]** - Configuration des pieces par bien + auto-creation dans les etats des lieux (2026-02-11)
 
 ---
 
@@ -430,6 +498,8 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M005]** - Navigation depuis les cartes de pieces vers les points d'attention - TERMINE
 - **[M007]** - Filtre par piece sur la page Points d'attention - TERMINE
 - **[M009]** - Agent IA de reformulation de texte - TERMINE
+- **[M012]** - Navigation depuis la page Biens vers les Etats des lieux - TERMINE
+- **[M013]** - Configuration des pieces par bien + auto-creation dans les etats des lieux - TERMINE
 
 ### Improvements
 - **[M004]** - Reactivite frontend apres operations CRUD - TERMINE
@@ -465,4 +535,10 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ---
 
-*Derniere mise a jour : 2026-02-10*
+### Session du 2026-02-11
+- **[M012]** Navigation depuis la page Biens vers les Etats des lieux (passage du handler `onInspectionClick` dans `PropertyDetailPage`)
+- **[M013]** Configuration des pieces par bien + auto-creation dans les etats des lieux (RoomPicker, icones MDI, auto-creation rooms)
+
+---
+
+*Derniere mise a jour : 2026-02-11*

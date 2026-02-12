@@ -4,6 +4,8 @@ import { Badge } from '@shared/components/ui/Badge';
 import { AttentionPointStatusBadge } from './AttentionPointStatusBadge';
 import { PointCategory } from '@shared/types/enums';
 import type { AttentionPoint } from '@shared/types/attention-point.types';
+import { ROOM_TYPE_MAP } from '@shared/constants/room-types';
+import { getRoomTypeFromName } from '@shared/utils/room-type-from-name';
 
 interface AttentionPointCardProps {
   point: AttentionPoint;
@@ -20,6 +22,9 @@ const categoryConfig: Record<PointCategory, { label: string }> = {
 export function AttentionPointCard({ point, onClick }: AttentionPointCardProps) {
   const { roomName, category, currentStatus, currentDescription, isClosed } = point;
   const categoryInfo = categoryConfig[category];
+
+  const roomType = getRoomTypeFromName(roomName);
+  const RoomIcon = roomType ? ROOM_TYPE_MAP[roomType]?.Icon : null;
 
   return (
     <Card
@@ -38,7 +43,7 @@ export function AttentionPointCard({ point, onClick }: AttentionPointCardProps) 
       </CardHeader>
       <CardContent className="space-y-2">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <DoorOpen className="h-4 w-4" />
+          {RoomIcon ? <RoomIcon className="h-4 w-4" /> : <DoorOpen className="h-4 w-4" />}
           <span>{roomName}</span>
         </div>
         <div className="flex items-center gap-2">

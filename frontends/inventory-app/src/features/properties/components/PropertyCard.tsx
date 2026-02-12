@@ -1,4 +1,4 @@
-import { Building2, MapPin, Ruler } from 'lucide-react';
+import { Building2, DoorOpen, MapPin, Ruler } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/Card';
 import { Badge } from '@shared/components/ui/Badge';
 import type { Property } from '@shared/types/property.types';
@@ -42,6 +42,12 @@ export function PropertyCard({ property, onClick }: PropertyCardProps) {
             <div className="flex items-center gap-1">
               <Ruler className="h-4 w-4" />
               <span>{surfaceM2} m²</span>
+            </div>
+          )}
+          {property.roomConfigs && property.roomConfigs.length > 0 && (
+            <div className="flex items-center gap-1">
+              <DoorOpen className="h-4 w-4" />
+              <span>{property.roomConfigs.reduce((sum, c) => sum + c.count, 0)} pieces</span>
             </div>
           )}
         </div>

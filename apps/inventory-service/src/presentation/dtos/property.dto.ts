@@ -5,9 +5,24 @@ import {
   IsNumber,
   IsOptional,
   IsUUID,
+  IsArray,
+  ValidateNested,
   Min,
   MaxLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class RoomConfigDto {
+  @ApiProperty({ description: 'Room type key' })
+  @IsString()
+  @IsNotEmpty()
+  type!: string;
+
+  @ApiProperty({ description: 'Number of rooms of this type', minimum: 1 })
+  @IsNumber()
+  @Min(1)
+  count!: number;
+}
 
 export class CreatePropertyDto {
   @ApiProperty({ description: 'Street address' })
@@ -50,6 +65,13 @@ export class CreatePropertyDto {
   @IsOptional()
   @IsUUID()
   ownerId?: string;
+
+  @ApiPropertyOptional({ description: 'Room configurations', type: [RoomConfigDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RoomConfigDto)
+  roomConfigs?: RoomConfigDto[];
 }
 
 export class UpdatePropertyDto {
@@ -93,6 +115,13 @@ export class UpdatePropertyDto {
   @IsOptional()
   @IsUUID()
   ownerId?: string;
+
+  @ApiPropertyOptional({ description: 'Room configurations', type: [RoomConfigDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RoomConfigDto)
+  roomConfigs?: RoomConfigDto[];
 }
 
 export class PropertyResponseDto {
@@ -118,6 +147,9 @@ export class PropertyResponseDto {
 
   @ApiProperty({ description: 'Creation date' })
   createdAt!: Date;
+
+  @ApiProperty({ description: 'Room configurations', type: [RoomConfigDto] })
+  roomConfigs!: RoomConfigDto[];
 
   @ApiProperty({ description: 'Last update date' })
   updatedAt!: Date;

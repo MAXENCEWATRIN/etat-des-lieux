@@ -85,6 +85,7 @@ export class PropertiesController {
       propertyType: dto.propertyType,
       surfaceM2: dto.surfaceM2 ?? null,
       ownerId: dto.ownerId ?? null,
+      roomConfigs: dto.roomConfigs ?? [],
       createdAt: now,
       updatedAt: now,
     };
@@ -122,6 +123,7 @@ export class PropertiesController {
       propertyType: dto.propertyType ?? existing.propertyType,
       surfaceM2: dto.surfaceM2 !== undefined ? dto.surfaceM2 : existing.surfaceM2,
       ownerId: dto.ownerId !== undefined ? dto.ownerId : existing.ownerId,
+      roomConfigs: dto.roomConfigs !== undefined ? dto.roomConfigs : existing.roomConfigs,
       updatedAt: new Date(),
     };
 
@@ -156,6 +158,7 @@ export class PropertiesController {
       propertyType: property.propertyType,
       surfaceM2: property.surfaceM2,
       ownerId: property.ownerId,
+      roomConfigs: property.roomConfigs,
       createdAt: property.createdAt,
       updatedAt: property.updatedAt,
     };
