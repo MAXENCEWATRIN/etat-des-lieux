@@ -278,7 +278,7 @@ async function seed() {
       const isFirst = i === 0;
       const type = isFirst ? 'ENTRY' : (Math.random() > 0.5 ? 'EXIT' : 'ENTRY');
       const status = i === inspectionCount - 1
-        ? getRandomElement(['DRAFT', 'IN_PROGRESS'])
+        ? 'IN_PROGRESS'
         : getRandomElement(['COMPLETED', 'SIGNED']);
 
       const createdAt = getRandomDate(365 - i * 100);
@@ -288,7 +288,7 @@ async function seed() {
         propertyId: property.id,
         type,
         status,
-        scheduledDate: status === 'DRAFT' || status === 'IN_PROGRESS' ? getFutureDate(30) : null,
+        scheduledDate: status === 'IN_PROGRESS' ? getFutureDate(30) : null,
         createdAt,
         updatedAt: createdAt,
       });

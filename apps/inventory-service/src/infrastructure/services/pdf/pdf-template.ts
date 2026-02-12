@@ -2,7 +2,6 @@ import { InspectionType, InspectionStatus } from '@inventory-poc/shared-kernel';
 import { InspectionPdfData, PdfGenerationOptions } from './pdf.interface';
 
 const STATUS_LABELS: Record<InspectionStatus, string> = {
-  [InspectionStatus.DRAFT]: 'Brouillon',
   [InspectionStatus.IN_PROGRESS]: 'En cours',
   [InspectionStatus.COMPLETED]: 'Termine',
   [InspectionStatus.SIGNED]: 'Signe',
@@ -139,11 +138,6 @@ export function generateInspectionHtml(
     .status-IN_PROGRESS {
       background-color: #dbeafe;
       color: #1e40af;
-    }
-
-    .status-DRAFT {
-      background-color: #f3f4f6;
-      color: #4b5563;
     }
 
     .info-section {

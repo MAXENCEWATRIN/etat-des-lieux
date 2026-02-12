@@ -12,7 +12,7 @@ export const inspections = pgTable(
       .notNull()
       .references(() => properties.id, { onDelete: 'cascade' }),
     type: varchar('type', { length: 20 }).notNull(), // 'ENTRY' | 'EXIT'
-    status: varchar('status', { length: 20 }).notNull().default('DRAFT'), // 'DRAFT' | 'IN_PROGRESS' | 'COMPLETED' | 'SIGNED'
+    status: varchar('status', { length: 20 }).notNull().default('IN_PROGRESS'), // 'IN_PROGRESS' | 'COMPLETED' | 'SIGNED'
     scheduledDate: date('scheduled_date'),
     agentId: uuid('agent_id'),
     tenantId: uuid('tenant_id'),

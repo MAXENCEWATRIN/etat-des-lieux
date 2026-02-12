@@ -464,6 +464,34 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ---
 
+### [M014] - Suppression du statut DRAFT dans le cycle de vie des inspections
+- **Date** : 2026-02-12
+- **Type** : REFACTOR
+- **Statut** : TERMINE
+- **Priorite** : Moyenne
+- **Description** :
+  - Le statut DRAFT (Brouillon) n'apportait aucune valeur : la methode `start()` du domain aggregate n'etait pas exposee via l'API, donc on ne pouvait jamais transitionner de DRAFT a IN_PROGRESS
+  - Certaines actions (creer un point d'attention, reviewer) necessitaient IN_PROGRESS, rendant les inspections DRAFT fonctionnellement limitees
+  - Simplification : une inspection creee est directement **EN COURS**
+  - Nouveau cycle : **IN_PROGRESS → COMPLETED → SIGNED**
+- **Fichiers modifies** :
+  - `libs/shared-kernel/src/enums/inspection-status.enum.ts` - Suppression `DRAFT = 'DRAFT'`
+  - `apps/inventory-service/src/domain/aggregates/inventory-inspection.aggregate.ts` - `create()` initialise en IN_PROGRESS, suppression methode `start()`, simplification `ensureEditable()`
+  - `apps/inventory-service/src/infrastructure/persistence/drizzle/schema/inspections.schema.ts` - Default `'IN_PROGRESS'`
+  - `apps/inventory-service/src/infrastructure/services/pdf/pdf-template.ts` - Suppression label et CSS pour DRAFT
+  - `apps/inventory-service/scripts/seed.ts` - Suppression de DRAFT des statuts generes
+  - `frontends/inventory-app/src/shared/types/enums.ts` - Suppression `DRAFT = 'DRAFT'`
+  - `frontends/inventory-app/src/features/inspections/components/InspectionStatusBadge.tsx` - Suppression config DRAFT
+  - `frontends/inventory-app/src/features/inspections/components/InspectionFilters.tsx` - Suppression filtre "Brouillon"
+  - `frontends/inventory-app/src/pages/InspectionDetailPage.tsx` - Simplification `canEdit` = IN_PROGRESS uniquement, fusion avec `canCreateAttentionPoint`
+- **Migration donnees** :
+  - SQL : `UPDATE inspections SET status = 'IN_PROGRESS' WHERE status = 'DRAFT'`
+  - `npx drizzle-kit push` pour mettre a jour le default en base
+- **Notes** :
+  - Les inspections existantes en DRAFT doivent etre migrees via SQL avant deploiement
+
+---
+
 ## Historique des Modifications
 
 <!-- Les modifications terminees seront listees ici avec leur date de completion -->
@@ -483,6 +511,7 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M011]** - Corrections audio frontend (2026-02-10)
 - **[M012]** - Navigation depuis la page Biens vers les Etats des lieux (2026-02-11)
 - **[M013]** - Configuration des pieces par bien + auto-creation dans les etats des lieux (2026-02-11)
+- **[M014]** - Suppression du statut DRAFT dans le cycle de vie des inspections (2026-02-12)
 
 ---
 
@@ -500,6 +529,9 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M009]** - Agent IA de reformulation de texte - TERMINE
 - **[M012]** - Navigation depuis la page Biens vers les Etats des lieux - TERMINE
 - **[M013]** - Configuration des pieces par bien + auto-creation dans les etats des lieux - TERMINE
+
+### Refactors
+- **[M014]** - Suppression du statut DRAFT dans le cycle de vie des inspections - TERMINE
 
 ### Improvements
 - **[M004]** - Reactivite frontend apres operations CRUD - TERMINE
@@ -539,6 +571,9 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M012]** Navigation depuis la page Biens vers les Etats des lieux (passage du handler `onInspectionClick` dans `PropertyDetailPage`)
 - **[M013]** Configuration des pieces par bien + auto-creation dans les etats des lieux (RoomPicker, icones MDI, auto-creation rooms)
 
+### Session du 2026-02-12
+- **[M014]** Suppression du statut DRAFT : simplification du cycle de vie des inspections (IN_PROGRESS → COMPLETED → SIGNED)
+
 ---
 
-*Derniere mise a jour : 2026-02-11*
+*Derniere mise a jour : 2026-02-12*

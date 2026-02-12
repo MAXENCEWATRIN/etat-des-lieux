@@ -107,9 +107,7 @@ export function InspectionDetailPage() {
     );
   }
 
-  const canEdit = inspection.status === InspectionStatus.DRAFT ||
-                  inspection.status === InspectionStatus.IN_PROGRESS;
-  const canCreateAttentionPoint = inspection.status === InspectionStatus.IN_PROGRESS;
+  const canEdit = inspection.status === InspectionStatus.IN_PROGRESS;
 
   const handleCreateAttentionPoint = (room: Room) => {
     setSelectedRoomForAttention(room);
@@ -216,7 +214,7 @@ export function InspectionDetailPage() {
           onUploadPhoto={handleUploadPhoto}
           onViewPhoto={handleViewPhoto}
           isUploading={uploadPhoto.isPending}
-          canCreateAttentionPoint={canCreateAttentionPoint}
+          canCreateAttentionPoint={canEdit}
           onCreateAttentionPoint={handleCreateAttentionPoint}
           onNavigateToAttentionPoints={(room) => handleNavigateToAttentionPoints(room)}
         />

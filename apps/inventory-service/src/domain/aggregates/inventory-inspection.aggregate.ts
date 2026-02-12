@@ -56,7 +56,7 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     const inspection = new InventoryInspection(id, {
       propertyId,
       type,
-      status: InspectionStatus.DRAFT,
+      status: InspectionStatus.IN_PROGRESS,
       scheduledDate,
       agentId: null,
       tenantId: null,
@@ -214,15 +214,6 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     );
   }
 
-  start(): void {
-    if (this._status !== InspectionStatus.DRAFT) {
-      throw new InvalidInspectionStateException(this._status, 'start inspection');
-    }
-
-    this._status = InspectionStatus.IN_PROGRESS;
-    this._updatedAt = new Date();
-  }
-
   complete(): void {
     if (this._status !== InspectionStatus.IN_PROGRESS) {
       throw new InvalidInspectionStateException(this._status, 'complete inspection');
@@ -276,10 +267,7 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
   }
 
   private ensureEditable(): void {
-    if (
-      this._status !== InspectionStatus.DRAFT &&
-      this._status !== InspectionStatus.IN_PROGRESS
-    ) {
+    if (this._status !== InspectionStatus.IN_PROGRESS) {
       throw new InvalidInspectionStateException(this._status, 'edit inspection');
     }
   }

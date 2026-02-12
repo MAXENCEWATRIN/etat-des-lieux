@@ -6,7 +6,6 @@ interface InspectionStatusBadgeProps {
 }
 
 const statusConfig: Record<InspectionStatus, { label: string; variant: BadgeProps['variant'] }> = {
-  [InspectionStatus.DRAFT]: { label: 'Brouillon', variant: 'secondary' },
   [InspectionStatus.IN_PROGRESS]: { label: 'En cours', variant: 'info' },
   [InspectionStatus.COMPLETED]: { label: 'Terminé', variant: 'success' },
   [InspectionStatus.SIGNED]: { label: 'Signé', variant: 'default' },

@@ -57,7 +57,6 @@ export function InspectionFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tous les statuts</SelectItem>
-            <SelectItem value={InspectionStatus.DRAFT}>Brouillon</SelectItem>
             <SelectItem value={InspectionStatus.IN_PROGRESS}>En cours</SelectItem>
             <SelectItem value={InspectionStatus.COMPLETED}>Termine</SelectItem>
             <SelectItem value={InspectionStatus.SIGNED}>Signe</SelectItem>
