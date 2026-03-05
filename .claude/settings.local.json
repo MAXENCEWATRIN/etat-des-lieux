@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-nx-workspace@latest . --preset=ts --name=inventory-poc --nxCloud=skip --packageManager=npm --interactive=false)",
+      "Bash(npm install)",
+      "Bash(npx nx graph:*)",
+      "Bash(npx tsc:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(tree:*)",
+      "Bash(docker-compose ps:*)",
+      "Bash(npm run start:dev:*)",
+      "Bash(npx nest build)",
+      "Bash(taskkill:*)",
+      "Bash(timeout 15 npm run start:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run build:*)",
+      "Bash(git -C \"C:\\\\Users\\\\maxen\\\\OneDrive\\\\Documenten\\\\projets_dev\\\\poc-etat-des-lieux-uplace\" log --oneline)",
+      "Bash(nx list:*)",
+      "Bash(npm run)",
+      "Bash(nx show:*)",
+      "Bash(npx nx show:*)",
+      "Bash(npx nx list)",
+      "Bash(dir:*)",
+      "Bash(npm run lint)",
+      "Bash(timeout 15 npm run dev:*)",
+      "Bash(npx nx typecheck:*)",
+      "Bash(npx nx lint:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run dev)",
+      "Bash(timeout:*)",
+      "Bash(git push)",
+      "Bash(npx drizzle-kit push:*)"
+    ]
+  }
+}
