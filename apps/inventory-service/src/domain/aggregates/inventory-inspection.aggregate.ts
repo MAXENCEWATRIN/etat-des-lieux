@@ -2,8 +2,15 @@ import { AggregateRoot, ValidationException } from '@inventory-poc/ddd-building-
 import { InspectionStatus, InspectionType, PointStatus } from '@inventory-poc/shared-kernel';
 import { InspectionId, PropertyId, RoomId, Photo360Id } from '../identifiers';
 import { Room, AttentionPoint } from '../entities';
-import { VoiceNote, Photo360Metadata } from '../value-objects';
-import { InspectionCreatedEvent, InspectionCompletedEvent, PointReviewedEvent, RoomAddedEvent } from '../events';
+import { VoiceNote, Photo360Metadata, RoomStatus } from '../value-objects';
+import {
+  InspectionCreatedEvent,
+  InspectionCompletedEvent,
+  PointReviewedEvent,
+  RoomAddedEvent,
+  RoomFinalizedEvent,
+  RoomFrozenEvent,
+} from '../events';
 import { InvalidInspectionStateException } from '../exceptions';
 
 interface InventoryInspectionProps {
@@ -176,6 +183,75 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     return this._rooms.get(roomId.value);
   }
 
+
+  getRoomStatus(roomId: RoomId): RoomStatus {
+    const room = this._rooms.get(roomId.value);
+    if (!room) {
+      throw new ValidationException('Room not found');
+    }
+    return room.status;
+  }
+
+  finalizeRoom(roomId: RoomId): void {
+    this.ensureEditable();
+
+    const room = this._rooms.get(roomId.value);
+    if (!room) {
+      throw new ValidationException('Room not found');
+    }
+
+    if (room.status !== RoomStatus.OPEN) {
+      throw new ValidationException(
+        'Cannot finalize room: expected status OPEN, got ' + room.status,
+      );
+    }
+
+    room.startAiProcessing();
+    this._updatedAt = new Date();
+  }
+
+  completeRoomFinalization(roomId: RoomId, consolidationText: string): void {
+    const room = this._rooms.get(roomId.value);
+    if (!room) {
+      throw new ValidationException('Room not found');
+    }
+
+    room.completeAiProcessing(consolidationText);
+    this._updatedAt = new Date();
+
+    this.addDomainEvent(new RoomFinalizedEvent(this.id, roomId, consolidationText));
+  }
+
+  resetRoomToOpen(roomId: RoomId): void {
+    const room = this._rooms.get(roomId.value);
+    if (!room) {
+      throw new ValidationException('Room not found');
+    }
+
+    room.resetToOpen();
+    this._updatedAt = new Date();
+  }
+
+  freezeRoom(roomId: RoomId, enrichedConsolidationText?: string): void {
+    this.ensureEditable();
+
+    const room = this._rooms.get(roomId.value);
+    if (!room) {
+      throw new ValidationException('Room not found');
+    }
+
+    if (room.status !== RoomStatus.REVIEWED) {
+      throw new ValidationException(
+        'Cannot freeze room: expected status REVIEWED, got ' + room.status,
+      );
+    }
+
+    room.freeze(enrichedConsolidationText);
+    this._updatedAt = new Date();
+
+    this.addDomainEvent(new RoomFrozenEvent(this.id, roomId));
+  }
+
   addPhoto360ToRoom(
     roomId: RoomId,
     photoId: Photo360Id,
@@ -221,6 +297,17 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
 
     if (this._rooms.size === 0) {
       throw new ValidationException('Cannot complete inspection without rooms');
+    }
+
+    const nonFrozenRooms = Array.from(this._rooms.values()).filter(
+      (room) => room.status !== RoomStatus.FROZEN,
+    );
+
+    if (nonFrozenRooms.length > 0) {
+      const roomNames = nonFrozenRooms.map((r) => r.name + ' (' + r.status + ')').join(', ');
+      throw new ValidationException(
+        'Cannot complete inspection: the following rooms are not frozen: ' + roomNames,
+      );
     }
 
     this._status = InspectionStatus.COMPLETED;

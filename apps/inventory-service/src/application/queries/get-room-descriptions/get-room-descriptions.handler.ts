@@ -17,7 +17,7 @@ interface RoomDescriptionDto {
   roomId: string;
   roomName: string;
   rawTranscription: string;
-  improvedTranscription: string | null;
+  orderIndex: number;
   audioDurationSeconds: number | null;
   createdAt: Date;
   updatedAt: Date;
@@ -30,7 +30,7 @@ function toDto(entity: RoomDescription): RoomDescriptionDto {
     roomId: entity.roomId.value,
     roomName: entity.roomName,
     rawTranscription: entity.rawTranscription,
-    improvedTranscription: entity.improvedTranscription,
+    orderIndex: entity.orderIndex,
     audioDurationSeconds: entity.audioDurationSeconds,
     createdAt: entity.createdAt,
     updatedAt: entity.updatedAt,

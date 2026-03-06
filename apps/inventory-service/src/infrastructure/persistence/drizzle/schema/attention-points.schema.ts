@@ -1,6 +1,7 @@
 import { pgTable, uuid, varchar, text, boolean, timestamp, index } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { properties } from './properties.schema';
+import { inspections } from './inspections.schema';
 import { pointReviews } from './point-reviews.schema';
 
 export const attentionPoints = pgTable(
@@ -15,6 +16,7 @@ export const attentionPoints = pgTable(
     currentStatus: varchar('current_status', { length: 20 }).notNull().default('OPEN'), // 'OPEN' | 'STABLE' | 'IMPROVED' | 'WORSENED' | 'CLOSED'
     currentDescription: text('current_description').notNull(),
     isClosed: boolean('is_closed').notNull().default(false),
+    inspectionId: uuid('inspection_id').references(() => inspections.id),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },

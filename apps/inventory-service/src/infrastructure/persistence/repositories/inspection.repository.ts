@@ -9,6 +9,7 @@ import { Room } from '../../../domain/entities';
 import { InspectionId, PropertyId, RoomId } from '../../../domain/identifiers';
 import { Photo360Metadata } from '../../../domain/value-objects';
 import { InspectionStatus, InspectionType } from '@inventory-poc/shared-kernel';
+import { RoomStatus } from '../../../domain/value-objects';
 
 @Injectable()
 export class DrizzleInspectionRepository implements IInspectionRepository {
@@ -88,6 +89,9 @@ export class DrizzleInspectionRepository implements IInspectionRepository {
           inspectionId: inspection.id.value,
           name: room.name,
           orderIndex: room.orderIndex,
+          status: room.status,
+          consolidationText: room.consolidationText,
+          enrichedConsolidationText: room.enrichedConsolidationText,
           createdAt: room.createdAt,
         };
 
@@ -166,6 +170,9 @@ export class DrizzleInspectionRepository implements IInspectionRepository {
         roomRow.orderIndex,
         photos,
         roomRow.createdAt,
+        (roomRow.status as RoomStatus) ?? RoomStatus.OPEN,
+        roomRow.consolidationText ?? null,
+        roomRow.enrichedConsolidationText ?? null,
       );
 
       rooms.set(roomRow.id, room);

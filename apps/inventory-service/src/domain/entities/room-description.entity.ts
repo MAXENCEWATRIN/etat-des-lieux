@@ -6,7 +6,7 @@ interface RoomDescriptionProps {
   roomId: RoomId;
   roomName: string;
   rawTranscription: string;
-  improvedTranscription: string | null;
+  orderIndex: number;
   audioDurationSeconds: number | null;
   createdAt: Date;
   updatedAt: Date;
@@ -17,10 +17,10 @@ export class RoomDescription extends Entity<RoomDescriptionId> {
   private readonly _roomId: RoomId;
   private readonly _roomName: string;
   private readonly _rawTranscription: string;
-  private _improvedTranscription: string | null;
+  private readonly _orderIndex: number;
   private readonly _audioDurationSeconds: number | null;
   private readonly _createdAt: Date;
-  private _updatedAt: Date;
+  private readonly _updatedAt: Date;
 
   private constructor(id: RoomDescriptionId, props: RoomDescriptionProps) {
     super(id);
@@ -28,7 +28,7 @@ export class RoomDescription extends Entity<RoomDescriptionId> {
     this._roomId = props.roomId;
     this._roomName = props.roomName;
     this._rawTranscription = props.rawTranscription;
-    this._improvedTranscription = props.improvedTranscription;
+    this._orderIndex = props.orderIndex;
     this._audioDurationSeconds = props.audioDurationSeconds;
     this._createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
@@ -39,7 +39,7 @@ export class RoomDescription extends Entity<RoomDescriptionId> {
     roomId: RoomId,
     roomName: string,
     rawTranscription: string,
-    improvedTranscription: string | null,
+    orderIndex: number,
     audioDurationSeconds: number | null,
   ): RoomDescription {
     const now = new Date();
@@ -48,7 +48,7 @@ export class RoomDescription extends Entity<RoomDescriptionId> {
       roomId,
       roomName,
       rawTranscription,
-      improvedTranscription,
+      orderIndex,
       audioDurationSeconds,
       createdAt: now,
       updatedAt: now,
@@ -61,7 +61,7 @@ export class RoomDescription extends Entity<RoomDescriptionId> {
     roomId: RoomId,
     roomName: string,
     rawTranscription: string,
-    improvedTranscription: string | null,
+    orderIndex: number,
     audioDurationSeconds: number | null,
     createdAt: Date,
     updatedAt: Date,
@@ -71,21 +71,11 @@ export class RoomDescription extends Entity<RoomDescriptionId> {
       roomId,
       roomName,
       rawTranscription,
-      improvedTranscription,
+      orderIndex,
       audioDurationSeconds,
       createdAt,
       updatedAt,
     });
-  }
-
-  updateImprovedTranscription(text: string): void {
-    this._improvedTranscription = text;
-    this._updatedAt = new Date();
-  }
-
-  clearImprovedTranscription(): void {
-    this._improvedTranscription = null;
-    this._updatedAt = new Date();
   }
 
   get inspectionId(): InspectionId {
@@ -104,8 +94,8 @@ export class RoomDescription extends Entity<RoomDescriptionId> {
     return this._rawTranscription;
   }
 
-  get improvedTranscription(): string | null {
-    return this._improvedTranscription;
+  get orderIndex(): number {
+    return this._orderIndex;
   }
 
   get audioDurationSeconds(): number | null {

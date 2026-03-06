@@ -25,12 +25,7 @@ export class UpdateRoomDescriptionHandler
       throw new RoomDescriptionNotFoundException(command.roomDescriptionId);
     }
 
-    if (command.improvedTranscription !== null) {
-      description.updateImprovedTranscription(command.improvedTranscription);
-    } else {
-      description.clearImprovedTranscription();
-    }
-
-    await this.roomDescriptionRepository.save(description);
+    // RoomDescription is now immutable: raw transcriptions are persisted as audio segments.
+    // This command is kept for backward compatibility but is a no-op.
   }
 }

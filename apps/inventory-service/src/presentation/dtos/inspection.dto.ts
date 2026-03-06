@@ -173,3 +173,130 @@ export class InspectionDetailDto {
   @ApiProperty({ description: 'Last update date' })
   updatedAt!: Date;
 }
+
+// ---- Room workflow DTOs (M016) ----
+
+export class AudioSegmentResponseDto {
+  @ApiProperty({ description: 'Audio segment ID' })
+  id!: string;
+
+  @ApiProperty({ description: 'Raw transcription text from STT' })
+  rawTranscription!: string;
+
+  @ApiPropertyOptional({ description: 'Audio duration in seconds' })
+  audioDurationSeconds!: number | null;
+
+  @ApiProperty({ description: 'Order index (0-based) within the room' })
+  orderIndex!: number;
+
+  @ApiProperty({ description: 'Creation date' })
+  createdAt!: Date;
+}
+
+export class FinalizeRoomAttentionPointResponseDto {
+  @ApiProperty({ description: 'Attention point ID' })
+  attentionPointId!: string;
+
+  @ApiProperty({ description: 'Room name' })
+  roomName!: string;
+
+  @ApiProperty({ description: 'Category' })
+  category!: string;
+
+  @ApiProperty({ description: 'Description' })
+  description!: string;
+}
+
+export class FinalizeRoomResponseDto {
+  @ApiProperty({ description: 'AI-generated consolidation text for the room' })
+  consolidationText!: string;
+
+  @ApiProperty({
+    type: [FinalizeRoomAttentionPointResponseDto],
+    description: 'Attention points created by the AI agent during finalization',
+  })
+  attentionPoints!: FinalizeRoomAttentionPointResponseDto[];
+}
+
+export class FreezeRoomResponseDto {
+  @ApiProperty({ description: 'Final enriched consolidation text after freeze' })
+  enrichedConsolidationText!: string;
+}
+
+export class RoomDetailAttentionPointDto {
+  @ApiProperty({ description: 'Attention point ID' })
+  id!: string;
+
+  @ApiProperty({ description: 'Category' })
+  category!: string;
+
+  @ApiProperty({ description: 'Current description' })
+  currentDescription!: string;
+
+  @ApiProperty({ description: 'Current status' })
+  currentStatus!: string;
+
+  @ApiProperty({ description: 'Whether the point is closed' })
+  isClosed!: boolean;
+
+  @ApiProperty({ description: 'Creation date' })
+  createdAt!: Date;
+
+  @ApiProperty({ description: 'Last update date' })
+  updatedAt!: Date;
+}
+
+export class HistoricalInspectionPointsResponseDto {
+  @ApiProperty({ description: 'Historical inspection ID' })
+  inspectionId!: string;
+
+  @ApiPropertyOptional({ description: 'Inspection scheduled date' })
+  inspectionDate!: Date | null;
+
+  @ApiProperty({ description: 'Inspection type (ENTRY or EXIT)' })
+  inspectionType!: string;
+
+  @ApiProperty({
+    type: [RoomDetailAttentionPointDto],
+    description: 'Attention points from that inspection',
+  })
+  points!: RoomDetailAttentionPointDto[];
+}
+
+export class RoomDetailResponseDto {
+  @ApiProperty({ description: 'Room ID' })
+  id!: string;
+
+  @ApiProperty({ description: 'Room name' })
+  name!: string;
+
+  @ApiProperty({ description: 'Room workflow status (OPEN, AI_PROCESSING, REVIEWED, FROZEN)' })
+  status!: string;
+
+  @ApiProperty({ description: 'Display order' })
+  orderIndex!: number;
+
+  @ApiPropertyOptional({ description: 'AI-generated consolidation text (available after finalization)' })
+  consolidationText!: string | null;
+
+  @ApiPropertyOptional({ description: 'Enriched consolidation text (available after freeze)' })
+  enrichedConsolidationText!: string | null;
+
+  @ApiProperty({ type: [Photo360ResponseDto], description: '360 photos for this room' })
+  photos360!: Photo360ResponseDto[];
+
+  @ApiProperty({ type: [AudioSegmentResponseDto], description: 'Recorded audio segments' })
+  audioSegments!: AudioSegmentResponseDto[];
+
+  @ApiProperty({
+    type: [RoomDetailAttentionPointDto],
+    description: 'Attention points created during this inspection for this room',
+  })
+  currentAttentionPoints!: RoomDetailAttentionPointDto[];
+
+  @ApiProperty({
+    type: [HistoricalInspectionPointsResponseDto],
+    description: 'Attention points from previous inspections, grouped by inspection',
+  })
+  historicalAttentionPoints!: HistoricalInspectionPointsResponseDto[];
+}

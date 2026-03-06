@@ -14,25 +14,15 @@ import {
   SelectValue,
 } from '@shared/components/ui';
 import { TextReviewInput } from './TextReviewInput';
-import { AudioReviewInput } from './AudioReviewInput';
-import { getFileExtension } from '../hooks/useAudioRecorder';
 import { PointStatus } from '@shared/types/enums';
-import type { SpeechToTextMode } from '@shared/types/config.types';
 
 interface ReviewFormProps {
   inspectionId: string;
-  mode: SpeechToTextMode;
   currentStatus: PointStatus;
   onTextSubmit: (data: {
     inspectionId: string;
     newStatus: PointStatus;
     textInput: string;
-    photos360Ids?: string[];
-  }) => void;
-  onAudioSubmit: (data: {
-    inspectionId: string;
-    newStatus: PointStatus;
-    audioFile: File;
     photos360Ids?: string[];
   }) => void;
   isLoading: boolean;
@@ -47,44 +37,24 @@ const STATUS_OPTIONS = [
 
 export function ReviewForm({
   inspectionId,
-  mode,
   currentStatus,
   onTextSubmit,
-  onAudioSubmit,
   isLoading,
 }: ReviewFormProps) {
   const [newStatus, setNewStatus] = useState<PointStatus>(PointStatus.STABLE);
   const [textInput, setTextInput] = useState('');
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (mode === 'mock') {
-      if (!textInput.trim()) return;
-      onTextSubmit({
-        inspectionId,
-        newStatus,
-        textInput: textInput.trim(),
-      });
-    } else {
-      if (!audioBlob || audioBlob.size === 0) return;
-      const ext = getFileExtension(audioBlob.type);
-      const audioFile = new File([audioBlob], `review.${ext}`, {
-        type: audioBlob.type,
-      });
-      onAudioSubmit({
-        inspectionId,
-        newStatus,
-        audioFile,
-      });
-    }
+    if (!textInput.trim()) return;
+    onTextSubmit({
+      inspectionId,
+      newStatus,
+      textInput: textInput.trim(),
+    });
   };
 
-  const isValid =
-    mode === 'mock'
-      ? textInput.trim().length > 0
-      : audioBlob !== null && audioBlob.size > 0;
+  const isValid = textInput.trim().length > 0;
 
   return (
     <Card>
@@ -116,18 +86,11 @@ export function ReviewForm({
             </Select>
           </div>
 
-          {mode === 'mock' ? (
-            <TextReviewInput
-              value={textInput}
-              onChange={setTextInput}
-              disabled={isLoading}
-            />
-          ) : (
-            <AudioReviewInput
-              onAudioReady={setAudioBlob}
-              disabled={isLoading}
-            />
-          )}
+          <TextReviewInput
+            value={textInput}
+            onChange={setTextInput}
+            disabled={isLoading}
+          />
         </CardContent>
         <CardFooter>
           <Button

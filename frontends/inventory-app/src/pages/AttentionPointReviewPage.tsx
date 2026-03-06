@@ -4,10 +4,9 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/compon
 import { toast } from '@shared/components/ui/Toast';
 import { AttentionPointStatusBadge, ReviewForm, ReviewHistory } from '@features/attention-points';
 import { PhotoGallery, Photo360Viewer } from '@features/photos';
-import { useAttentionPoint, useReviewAttentionPoint, useReviewAttentionPointWithAudio } from '@features/attention-points';
+import { useAttentionPoint, useReviewAttentionPoint } from '@features/attention-points';
 import { useProperty } from '@features/properties';
 import { useInspections } from '@features/inspections/hooks/useInspections';
-import { useConfigStore } from '@core/stores/config.store';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { getErrorMessage } from '@core/api/client';
@@ -17,7 +16,6 @@ import { InspectionStatus, type PointStatus } from '@shared/types/enums';
 export function AttentionPointReviewPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const speechToTextMode = useConfigStore((state) => state.speechToTextMode);
 
   const [viewerState, setViewerState] = useState<{
     isOpen: boolean;
@@ -29,7 +27,6 @@ export function AttentionPointReviewPage() {
   const { data: property } = useProperty(attentionPoint?.propertyId ?? '');
   const { data: inspections } = useInspections(attentionPoint?.propertyId ?? '');
   const reviewMutation = useReviewAttentionPoint();
-  const reviewWithAudioMutation = useReviewAttentionPointWithAudio();
 
   // Find latest IN_PROGRESS inspection for this property, fallback to most recent
   const activeInspectionId = useMemo(() => {
@@ -71,36 +68,6 @@ export function AttentionPointReviewPage() {
     }
   };
 
-  const handleAudioReview = async (data: {
-    inspectionId: string;
-    newStatus: PointStatus;
-    audioFile: File;
-    photos360Ids?: string[];
-  }) => {
-    try {
-      await reviewWithAudioMutation.mutateAsync({
-        id: id!,
-        data: {
-          inspectionId: data.inspectionId,
-          newStatus: data.newStatus,
-          audioFile: data.audioFile,
-          photos360Ids: data.photos360Ids,
-        },
-      });
-      toast({
-        title: 'Revision enregistree',
-        description: 'Le point d\'attention a ete mis a jour.',
-        variant: 'success',
-      });
-      navigate('/attention-points');
-    } catch (error) {
-      toast({
-        title: 'Erreur de revision',
-        description: getErrorMessage(error),
-        variant: 'destructive',
-      });
-    }
-  };
 
   const handleViewPhoto = (photos: { id: string; url: string }[], index: number) => {
     setViewerState({ isOpen: true, photos, currentIndex: index });
@@ -226,11 +193,9 @@ export function AttentionPointReviewPage() {
         <div>
           <ReviewForm
             inspectionId={activeInspectionId}
-            mode={speechToTextMode}
             currentStatus={attentionPoint.currentStatus}
             onTextSubmit={handleTextReview}
-            onAudioSubmit={handleAudioReview}
-            isLoading={reviewMutation.isPending || reviewWithAudioMutation.isPending}
+            isLoading={reviewMutation.isPending}
           />
         </div>
       </div>

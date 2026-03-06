@@ -10,6 +10,7 @@ import {
   InspectionDetailPage,
   AttentionPointsPage,
   AttentionPointReviewPage,
+  RoomDetailPage,
 } from '@/pages';
 
 export function AppRoutes() {
@@ -24,6 +25,7 @@ export function AppRoutes() {
         <Route path="inspections/:id" element={<InspectionDetailPage />} />
         <Route path="attention-points" element={<AttentionPointsPage />} />
         <Route path="attention-points/:id/review" element={<AttentionPointReviewPage />} />
+        <Route path="inspections/:inspectionId/rooms/:roomId" element={<RoomDetailPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

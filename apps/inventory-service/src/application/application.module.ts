@@ -11,6 +11,8 @@ import { GenerateInspectionPdfHandler } from './commands/generate-inspection-pdf
 import { CreateRoomDescriptionHandler } from './commands/create-room-description';
 import { UpdateRoomDescriptionHandler } from './commands/update-room-description';
 import { DeleteRoomDescriptionHandler } from './commands/delete-room-description';
+import { FinalizeRoomHandler } from './commands/finalize-room';
+import { FreezeRoomHandler } from './commands/freeze-room';
 
 // Query Handlers
 import { GetInspectionWithHistoryHandler } from './queries/get-inspection-with-history';
@@ -20,6 +22,7 @@ import {
   GetRoomDescriptionsByInspectionHandler,
   GetRoomDescriptionsByPropertyHandler,
 } from './queries/get-room-descriptions';
+import { GetRoomDetailHandler } from './queries/get-room-detail';
 
 const CommandHandlers = [
   CreateInspectionHandler,
@@ -31,6 +34,8 @@ const CommandHandlers = [
   CreateRoomDescriptionHandler,
   UpdateRoomDescriptionHandler,
   DeleteRoomDescriptionHandler,
+  FinalizeRoomHandler,
+  FreezeRoomHandler,
 ];
 
 const QueryHandlers = [
@@ -39,6 +44,7 @@ const QueryHandlers = [
   GetAttentionPointHistoryHandler,
   GetRoomDescriptionsByInspectionHandler,
   GetRoomDescriptionsByPropertyHandler,
+  GetRoomDetailHandler,
 ];
 
 @Module({

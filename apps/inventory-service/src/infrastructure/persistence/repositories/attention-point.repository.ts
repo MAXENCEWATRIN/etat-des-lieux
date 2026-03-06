@@ -148,6 +148,7 @@ export class DrizzleAttentionPointRepository implements IAttentionPointRepositor
       reviews,
       row.createdAt,
       row.updatedAt,
+      row.inspectionId ?? null,
     );
   }
 
@@ -160,6 +161,7 @@ export class DrizzleAttentionPointRepository implements IAttentionPointRepositor
       currentStatus: point.currentStatus,
       currentDescription: point.currentDescription,
       isClosed: point.isClosed,
+      inspectionId: point.inspectionId,
       createdAt: point.createdAt,
       updatedAt: point.updatedAt,
     };

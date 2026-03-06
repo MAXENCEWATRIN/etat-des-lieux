@@ -14,15 +14,12 @@ import {
   ISpeechToTextService,
   SPEECH_TO_TEXT_SERVICE,
 } from '../../../infrastructure/services/speech-to-text/speech-to-text.interface';
-import {
-  ITextReformulationService,
-  TEXT_REFORMULATION_SERVICE,
-} from '../../../infrastructure/services/text-reformulation/text-reformulation.interface';
 
-interface CreateRoomDescriptionResult {
+export interface CreateRoomDescriptionResult {
   id: string;
   rawTranscription: string;
-  improvedTranscription: string | null;
+  audioDurationSeconds: number | null;
+  orderIndex: number;
 }
 
 @CommandHandler(CreateRoomDescriptionCommand)
@@ -36,8 +33,6 @@ export class CreateRoomDescriptionHandler
     private readonly inspectionRepository: IInspectionRepository,
     @Inject(SPEECH_TO_TEXT_SERVICE)
     private readonly speechToTextService: ISpeechToTextService,
-    @Inject(TEXT_REFORMULATION_SERVICE)
-    private readonly textReformulationService: ITextReformulationService,
     @Inject(ROOM_DESCRIPTION_REPOSITORY)
     private readonly roomDescriptionRepository: IRoomDescriptionRepository,
   ) {}
@@ -51,47 +46,44 @@ export class CreateRoomDescriptionHandler
       throw new InspectionNotFoundException(command.inspectionId);
     }
 
-    // Transcribe audio
+    // Transcribe audio (STT only - no LLM reformulation)
     const transcriptionResult = await this.speechToTextService.transcribe(command.audioBuffer);
 
-    // Reformulate via LLM
-    let improvedTranscription: string | null = null;
-    try {
-      const reformulation = await this.textReformulationService.reformulate(
-        transcriptionResult.text,
-        {
-          roomName: command.roomName,
-          category: 'ROOM_DESCRIPTION',
-        },
-      );
-      improvedTranscription = reformulation.text;
-      this.logger.debug(
-        `Text reformulated by ${reformulation.provider}` +
-          (reformulation.tokensUsed ? ` (${reformulation.tokensUsed} tokens)` : ''),
-      );
-    } catch (error) {
-      this.logger.warn(
-        `Text reformulation failed, keeping raw text: ${error instanceof Error ? error.message : error}`,
-      );
-    }
+    this.logger.log(
+      `STT transcription complete for inspection ${command.inspectionId}, room ${command.roomId}: ` +
+        `${transcriptionResult.text.length} chars` +
+        (transcriptionResult.duration ? `, ${transcriptionResult.duration}s` : ''),
+    );
 
-    // Create entity
+    // Calculate orderIndex: count existing descriptions for this inspection + room
+    const existingDescriptions = await this.roomDescriptionRepository.findByInspectionId(inspectionId);
+    const roomDescriptions = existingDescriptions.filter(
+      (d) => d.roomId.value === command.roomId,
+    );
+    const orderIndex = roomDescriptions.length;
+
+    // Create entity with rawTranscription and computed orderIndex
     const roomDescription = RoomDescription.create(
       inspectionId,
       RoomId.fromString(command.roomId),
       command.roomName,
       transcriptionResult.text,
-      improvedTranscription,
+      orderIndex,
       transcriptionResult.duration ?? null,
     );
 
     // Persist
     await this.roomDescriptionRepository.save(roomDescription);
 
+    this.logger.log(
+      `RoomDescription saved: ${roomDescription.id.value} (orderIndex=${orderIndex})`,
+    );
+
     return {
       id: roomDescription.id.value,
       rawTranscription: roomDescription.rawTranscription,
-      improvedTranscription: roomDescription.improvedTranscription,
+      audioDurationSeconds: roomDescription.audioDurationSeconds,
+      orderIndex: roomDescription.orderIndex,
     };
   }
 }

@@ -16,6 +16,7 @@ export const roomDescriptions = pgTable(
     roomName: varchar('room_name', { length: 100 }).notNull(),
     rawTranscription: text('raw_transcription').notNull(),
     improvedTranscription: text('improved_transcription'),
+    orderIndex: integer('order_index').notNull().default(0),
     audioDurationSeconds: integer('audio_duration_seconds'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

@@ -119,7 +119,9 @@ export function InspectionDetailPage() {
   };
 
   const handleNavigateToAttentionPoints = (room: Room) => {
-    navigate(`/attention-points?propertyId=${inspection.propertyId}&room=${encodeURIComponent(room.name)}`);
+    navigate(
+      `/attention-points?propertyId=${inspection.propertyId}&room=${encodeURIComponent(room.name)}`
+    );
   };
 
   return (
@@ -221,6 +223,7 @@ export function InspectionDetailPage() {
           isUploading={uploadPhoto.isPending}
           canCreateAttentionPoint={canEdit}
           onCreateAttentionPoint={handleCreateAttentionPoint}
+          onNavigateToRoomDetail={(room) => navigate(`/inspections/${id}/rooms/${room.id}`)}
           onNavigateToAttentionPoints={(room) => handleNavigateToAttentionPoints(room)}
           onStartAudioDescription={
             speechToTextMode === 'whisper'

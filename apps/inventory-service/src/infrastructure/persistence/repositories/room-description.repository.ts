@@ -58,7 +58,7 @@ export class DrizzleRoomDescriptionRepository implements IRoomDescriptionReposit
       .onConflictDoUpdate({
         target: schema.roomDescriptions.id,
         set: {
-          improvedTranscription: data.improvedTranscription,
+          orderIndex: data.orderIndex,
           updatedAt: new Date(),
         },
       });
@@ -81,7 +81,7 @@ export class DrizzleRoomDescriptionRepository implements IRoomDescriptionReposit
       RoomId.fromString(row.roomId),
       row.roomName,
       row.rawTranscription,
-      row.improvedTranscription,
+      row.orderIndex ?? 0,
       row.audioDurationSeconds,
       row.createdAt,
       row.updatedAt,
@@ -97,7 +97,7 @@ export class DrizzleRoomDescriptionRepository implements IRoomDescriptionReposit
       roomId: description.roomId.value,
       roomName: description.roomName,
       rawTranscription: description.rawTranscription,
-      improvedTranscription: description.improvedTranscription,
+      orderIndex: description.orderIndex,
       audioDurationSeconds: description.audioDurationSeconds,
       createdAt: description.createdAt,
       updatedAt: description.updatedAt,

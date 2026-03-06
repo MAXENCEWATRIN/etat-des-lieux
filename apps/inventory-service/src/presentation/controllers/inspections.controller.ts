@@ -36,6 +36,10 @@ import {
   GeneratePdfResponseDto,
   InspectionListItemDto,
   InspectionDetailDto,
+  AudioSegmentResponseDto,
+  FinalizeRoomResponseDto,
+  FreezeRoomResponseDto,
+  RoomDetailResponseDto,
 } from '../dtos/inspection.dto';
 import {
   CreateInspectionCommand,
@@ -43,13 +47,18 @@ import {
   UploadPhoto360Command,
   CompleteInspectionCommand,
   GenerateInspectionPdfCommand,
+  CreateRoomDescriptionCommand,
+  FinalizeRoomCommand,
+  FreezeRoomCommand,
 } from '../../application/commands';
 import {
   GetInspectionWithHistoryQuery,
   GetPropertyInspectionsQuery,
+  GetRoomDetailQuery,
 } from '../../application/queries';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+const MAX_AUDIO_SIZE = 20 * 1024 * 1024; // 20MB
 
 @Controller('inspections')
 @ApiTags('inspections')
@@ -198,6 +207,111 @@ export class InspectionsController {
     @Body() dto: GeneratePdfDto,
   ): Promise<GeneratePdfResponseDto> {
     const command = new GenerateInspectionPdfCommand(id, dto.includePhotos ?? true);
+    return await this.commandBus.execute(command);
+  }
+
+  // ---- Room workflow endpoints (M016) ----
+
+  @Get(':inspectionId/rooms/:roomId')
+  @ApiOperation({ summary: 'Get room detail with audio segments and attention points' })
+  @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
+  @ApiParam({ name: 'roomId', description: 'Room ID' })
+  @ApiOkResponse({ type: RoomDetailResponseDto })
+  @ApiNotFoundResponse({ description: 'Inspection or room not found' })
+  async getRoomDetail(
+    @Param('inspectionId') inspectionId: string,
+    @Param('roomId') roomId: string,
+  ): Promise<RoomDetailResponseDto> {
+    const query = new GetRoomDetailQuery(inspectionId, roomId);
+    return await this.queryBus.execute(query);
+  }
+
+  @Post(':inspectionId/rooms/:roomId/audio-segments')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('audio'))
+  @ApiOperation({ summary: 'Record an audio segment for a room (STT transcription only)' })
+  @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
+  @ApiParam({ name: 'roomId', description: 'Room ID' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        audio: { type: 'string', format: 'binary', description: 'Audio file (WebM, MP3, WAV, max 20MB)' },
+        roomName: { type: 'string', description: 'Room name (used for STT context)' },
+      },
+      required: ['audio', 'roomName'],
+    },
+  })
+  @ApiCreatedResponse({ type: AudioSegmentResponseDto })
+  @ApiNotFoundResponse({ description: 'Inspection not found' })
+  async addAudioSegment(
+    @Param('inspectionId') inspectionId: string,
+    @Param('roomId') roomId: string,
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new MaxFileSizeValidator({ maxSize: MAX_AUDIO_SIZE })],
+      }),
+    )
+    file: Express.Multer.File,
+    @Body('roomName') roomName: string,
+  ): Promise<AudioSegmentResponseDto> {
+    if (!file) {
+      throw new BadRequestException('Audio file is required');
+    }
+    if (!file.mimetype.startsWith('audio/')) {
+      throw new BadRequestException(
+        'Invalid file type: ' + file.mimetype + '. Expected an audio file.',
+      );
+    }
+    if (!roomName || roomName.trim().length === 0) {
+      throw new BadRequestException('roomName is required');
+    }
+
+    const command = new CreateRoomDescriptionCommand(
+      inspectionId,
+      roomId,
+      roomName.trim(),
+      file.buffer,
+    );
+
+    const result = await this.commandBus.execute(command);
+    return {
+      id: result.id,
+      rawTranscription: result.rawTranscription,
+      audioDurationSeconds: result.audioDurationSeconds,
+      orderIndex: result.orderIndex,
+      createdAt: new Date(),
+    };
+  }
+
+  @Post(':inspectionId/rooms/:roomId/finalize')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Finalize a room: run AI consolidation on all audio segments' })
+  @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
+  @ApiParam({ name: 'roomId', description: 'Room ID' })
+  @ApiOkResponse({ type: FinalizeRoomResponseDto })
+  @ApiNotFoundResponse({ description: 'Inspection or room not found' })
+  async finalizeRoom(
+    @Param('inspectionId') inspectionId: string,
+    @Param('roomId') roomId: string,
+  ): Promise<FinalizeRoomResponseDto> {
+    const command = new FinalizeRoomCommand(inspectionId, roomId);
+    return await this.commandBus.execute(command);
+  }
+
+  @Post(':inspectionId/rooms/:roomId/freeze')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Freeze a room: enrich and lock the consolidation text' })
+  @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
+  @ApiParam({ name: 'roomId', description: 'Room ID' })
+  @ApiOkResponse({ type: FreezeRoomResponseDto })
+  @ApiNotFoundResponse({ description: 'Inspection or room not found' })
+  async freezeRoom(
+    @Param('inspectionId') inspectionId: string,
+    @Param('roomId') roomId: string,
+  ): Promise<FreezeRoomResponseDto> {
+    const command = new FreezeRoomCommand(inspectionId, roomId);
     return await this.commandBus.execute(command);
   }
 }

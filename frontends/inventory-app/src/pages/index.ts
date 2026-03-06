@@ -7,3 +7,4 @@ export { InspectionFormPage } from './InspectionFormPage';
 export { InspectionDetailPage } from './InspectionDetailPage';
 export { AttentionPointsPage } from './AttentionPointsPage';
 export { AttentionPointReviewPage } from './AttentionPointReviewPage';
+export { RoomDetailPage } from './RoomDetailPage';

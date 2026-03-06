@@ -15,6 +15,7 @@ interface PointReview {
 
 interface AttentionPointProps {
   propertyId: PropertyId;
+  inspectionId: string | null;
   roomName: string;
   category: PointCategory;
   currentStatus: PointStatus;
@@ -27,6 +28,7 @@ interface AttentionPointProps {
 
 export class AttentionPoint extends Entity<AttentionPointId> {
   private readonly _propertyId: PropertyId;
+  private readonly _inspectionId: string | null;
   private readonly _roomName: string;
   private readonly _category: PointCategory;
   private _currentStatus: PointStatus;
@@ -39,6 +41,7 @@ export class AttentionPoint extends Entity<AttentionPointId> {
   private constructor(id: AttentionPointId, props: AttentionPointProps) {
     super(id);
     this._propertyId = props.propertyId;
+    this._inspectionId = props.inspectionId;
     this._roomName = props.roomName;
     this._category = props.category;
     this._currentStatus = props.currentStatus;
@@ -54,6 +57,7 @@ export class AttentionPoint extends Entity<AttentionPointId> {
     roomName: string,
     category: PointCategory,
     description: string,
+    inspectionId: string | null = null,
   ): AttentionPoint {
     AttentionPoint.validateRoomName(roomName);
     AttentionPoint.validateDescription(description);
@@ -61,6 +65,7 @@ export class AttentionPoint extends Entity<AttentionPointId> {
     const now = new Date();
     return new AttentionPoint(AttentionPointId.create(), {
       propertyId,
+      inspectionId,
       roomName: roomName.trim(),
       category,
       currentStatus: PointStatus.OPEN,
@@ -83,9 +88,11 @@ export class AttentionPoint extends Entity<AttentionPointId> {
     reviews: PointReview[],
     createdAt: Date,
     updatedAt: Date,
+    inspectionId: string | null = null,
   ): AttentionPoint {
     return new AttentionPoint(id, {
       propertyId,
+      inspectionId,
       roomName,
       category,
       currentStatus,
@@ -111,6 +118,10 @@ export class AttentionPoint extends Entity<AttentionPointId> {
 
   get propertyId(): PropertyId {
     return this._propertyId;
+  }
+
+  get inspectionId(): string | null {
+    return this._inspectionId;
   }
 
   get roomName(): string {

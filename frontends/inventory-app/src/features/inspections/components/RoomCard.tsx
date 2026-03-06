@@ -14,6 +14,7 @@ interface RoomCardProps {
   canCreateAttentionPoint?: boolean;
   onCreateAttentionPoint?: () => void;
   onNavigateToAttentionPoints?: () => void;
+  onNavigateToRoomDetail?: () => void;
   onStartAudioDescription?: () => void;
 }
 
@@ -26,6 +27,7 @@ export function RoomCard({
   canCreateAttentionPoint = false,
   onCreateAttentionPoint,
   onNavigateToAttentionPoints,
+  onNavigateToRoomDetail,
   onStartAudioDescription,
 }: RoomCardProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -54,12 +56,16 @@ export function RoomCard({
     ) {
       return;
     }
-    onNavigateToAttentionPoints?.();
+    if (onNavigateToRoomDetail) {
+      onNavigateToRoomDetail();
+    } else {
+      onNavigateToAttentionPoints?.();
+    }
   };
 
   return (
     <Card
-      className={onNavigateToAttentionPoints ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}
+      className={(onNavigateToRoomDetail || onNavigateToAttentionPoints) ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}
       onClick={handleCardClick}
     >
       <CardHeader className="pb-2">
@@ -72,7 +78,7 @@ export function RoomCard({
             <span className="text-sm text-muted-foreground">
               {room.photos360.length} photo{room.photos360.length !== 1 ? 's' : ''}
             </span>
-            {onNavigateToAttentionPoints && (
+            {(onNavigateToRoomDetail || onNavigateToAttentionPoints) && (
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             )}
           </div>

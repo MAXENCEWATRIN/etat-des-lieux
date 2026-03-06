@@ -7,3 +7,5 @@ export * from './generate-inspection-pdf';
 export * from './create-room-description';
 export * from './update-room-description';
 export * from './delete-room-description';
+export * from './finalize-room';
+export * from './freeze-room';
