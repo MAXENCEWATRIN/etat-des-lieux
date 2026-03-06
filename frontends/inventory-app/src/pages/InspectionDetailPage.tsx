@@ -3,7 +3,7 @@ import { ArrowLeft, Check, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { toast } from '@shared/components/ui/Toast';
-import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions } from '@features/inspections';
+import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions, InspectionReportPreview } from '@features/inspections';
 import { Photo360Viewer } from '@features/photos';
 import { CreateAttentionPointDialog } from '@features/attention-points';
 import { AudioDescriptionDialog } from '@features/room-descriptions';
@@ -37,7 +37,7 @@ export function InspectionDetailPage() {
   const uploadPhoto = useUploadPhoto();
 
   const handleComplete = async () => {
-    if (confirm("Terminer l'inspection ? Cette action est irreversible.")) {
+    if (confirm("Terminer l'inspection ? Cette action est irreversible. La generation du rapport peut prendre quelques instants.")) {
       try {
         await completeInspection.mutateAsync(id!);
         toast({
@@ -258,6 +258,13 @@ export function InspectionDetailPage() {
           />
         )}
       </div>
+
+      {(inspection.status === InspectionStatus.COMPLETED ||
+        inspection.status === InspectionStatus.SIGNED) && (
+        <div className="space-y-4">
+          <InspectionReportPreview inspectionId={id!} />
+        </div>
+      )}
 
       <div className="space-y-4">
         <h2 className="text-lg font-semibold">Rapport</h2>

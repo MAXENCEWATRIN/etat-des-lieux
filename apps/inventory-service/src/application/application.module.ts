@@ -23,6 +23,7 @@ import {
   GetRoomDescriptionsByPropertyHandler,
 } from './queries/get-room-descriptions';
 import { GetRoomDetailHandler } from './queries/get-room-detail';
+import { GetInspectionReportHandler } from './queries/get-inspection-report';
 
 const CommandHandlers = [
   CreateInspectionHandler,
@@ -45,6 +46,7 @@ const QueryHandlers = [
   GetRoomDescriptionsByInspectionHandler,
   GetRoomDescriptionsByPropertyHandler,
   GetRoomDetailHandler,
+  GetInspectionReportHandler,
 ];
 
 @Module({

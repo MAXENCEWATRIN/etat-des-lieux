@@ -21,6 +21,7 @@ interface InventoryInspectionProps {
   agentId: string | null;
   tenantId: string | null;
   pdfUrl: string | null;
+  globalSummary: string | null;
   rooms: Map<string, Room>;
   createdAt: Date;
   updatedAt: Date;
@@ -34,6 +35,7 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
   private _agentId: string | null;
   private _tenantId: string | null;
   private _pdfUrl: string | null;
+  private _globalSummary: string | null;
   private readonly _rooms: Map<string, Room>;
   private readonly _createdAt: Date;
   private _updatedAt: Date;
@@ -47,6 +49,7 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     this._agentId = props.agentId;
     this._tenantId = props.tenantId;
     this._pdfUrl = props.pdfUrl;
+    this._globalSummary = props.globalSummary;
     this._rooms = new Map(props.rooms);
     this._createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
@@ -68,6 +71,7 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
       agentId: null,
       tenantId: null,
       pdfUrl: null,
+      globalSummary: null,
       rooms: new Map(),
       createdAt: now,
       updatedAt: now,
@@ -89,6 +93,7 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     agentId: string | null,
     tenantId: string | null,
     pdfUrl: string | null,
+    globalSummary: string | null,
     rooms: Map<string, Room>,
     createdAt: Date,
     updatedAt: Date,
@@ -101,6 +106,7 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
       agentId,
       tenantId,
       pdfUrl,
+      globalSummary,
       rooms,
       createdAt,
       updatedAt,
@@ -133,6 +139,10 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
 
   get pdfUrl(): string | null {
     return this._pdfUrl;
+  }
+
+  get globalSummary(): string | null {
+    return this._globalSummary;
   }
 
   get rooms(): ReadonlyMap<string, Room> {
@@ -316,6 +326,12 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     this.addDomainEvent(
       new InspectionCompletedEvent(this.id, this._propertyId, this._updatedAt),
     );
+  }
+
+  setGlobalSummary(summary: string): void {
+    if (!summary.trim()) return;
+    this._globalSummary = summary;
+    this._updatedAt = new Date();
   }
 
   sign(): void {

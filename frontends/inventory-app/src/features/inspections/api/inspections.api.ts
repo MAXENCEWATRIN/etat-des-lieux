@@ -9,6 +9,7 @@ import type {
   UploadPhotoResponse,
   GeneratePdfInput,
   GeneratePdfResponse,
+  InspectionReport,
 } from '@shared/types/inspection.types';
 
 export const inspectionsApi = {
@@ -66,6 +67,13 @@ export const inspectionsApi = {
     const response = await apiClient.post<GeneratePdfResponse>(
       `/inspections/${inspectionId}/generate-pdf`,
       data ?? {}
+    );
+    return response.data;
+  },
+
+  getReport: async (inspectionId: string): Promise<InspectionReport> => {
+    const response = await apiClient.get<InspectionReport>(
+      `/inspections/${inspectionId}/report`
     );
     return response.data;
   },

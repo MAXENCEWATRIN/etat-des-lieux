@@ -40,6 +40,7 @@ import {
   FinalizeRoomResponseDto,
   FreezeRoomResponseDto,
   RoomDetailResponseDto,
+  InspectionReportResponseDto,
 } from '../dtos/inspection.dto';
 import {
   CreateInspectionCommand,
@@ -55,6 +56,7 @@ import {
   GetInspectionWithHistoryQuery,
   GetPropertyInspectionsQuery,
   GetRoomDetailQuery,
+  GetInspectionReportQuery,
 } from '../../application/queries';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
@@ -77,6 +79,16 @@ export class InspectionsController {
     @Param('propertyId') propertyId: string,
   ): Promise<InspectionListItemDto[]> {
     const query = new GetPropertyInspectionsQuery(propertyId);
+    return await this.queryBus.execute(query);
+  }
+
+  @Get(':id/report')
+  @ApiOperation({ summary: 'Get structured inspection report (COMPLETED or SIGNED only)' })
+  @ApiParam({ name: 'id', description: 'Inspection ID' })
+  @ApiOkResponse({ type: InspectionReportResponseDto })
+  @ApiNotFoundResponse({ description: 'Inspection not found' })
+  async getReport(@Param('id') id: string): Promise<InspectionReportResponseDto> {
+    const query = new GetInspectionReportQuery(id);
     return await this.queryBus.execute(query);
   }
 

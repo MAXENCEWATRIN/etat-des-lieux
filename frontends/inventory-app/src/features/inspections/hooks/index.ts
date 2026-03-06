@@ -1,4 +1,4 @@
-export { useInspections, useInspection, inspectionKeys } from './useInspections';
+export { useInspections, useInspection, useInspectionReport, inspectionKeys } from './useInspections';
 export {
   useCreateInspection,
   useAddRoom,

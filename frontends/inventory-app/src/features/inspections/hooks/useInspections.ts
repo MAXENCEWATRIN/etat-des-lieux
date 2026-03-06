@@ -7,6 +7,8 @@ export const inspectionKeys = {
   listByProperty: (propertyId: string) => [...inspectionKeys.lists(), propertyId] as const,
   details: () => [...inspectionKeys.all, 'detail'] as const,
   detail: (id: string) => [...inspectionKeys.details(), id] as const,
+  reports: () => [...inspectionKeys.all, 'report'] as const,
+  report: (id: string) => [...inspectionKeys.reports(), id] as const,
 };
 
 export function useInspections(propertyId: string) {
@@ -22,5 +24,14 @@ export function useInspection(id: string) {
     queryKey: inspectionKeys.detail(id),
     queryFn: () => inspectionsApi.getById(id),
     enabled: !!id,
+  });
+}
+
+export function useInspectionReport(id: string, enabled = true) {
+  return useQuery({
+    queryKey: inspectionKeys.report(id),
+    queryFn: () => inspectionsApi.getReport(id),
+    enabled: !!id && enabled,
+    staleTime: Infinity,
   });
 }

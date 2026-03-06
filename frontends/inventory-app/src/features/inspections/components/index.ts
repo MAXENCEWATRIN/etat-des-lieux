@@ -8,3 +8,5 @@ export { RoomCard } from './RoomCard';
 export { RoomList } from './RoomList';
 export { AddRoomDialog } from './AddRoomDialog';
 export { PdfActions } from './PdfActions';
+export { ReportRoomSection } from './ReportRoomSection';
+export { InspectionReportPreview } from './InspectionReportPreview';

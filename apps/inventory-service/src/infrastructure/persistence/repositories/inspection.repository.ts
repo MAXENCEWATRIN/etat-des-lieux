@@ -194,6 +194,7 @@ export class DrizzleInspectionRepository implements IInspectionRepository {
       row.agentId,
       row.tenantId,
       row.pdfUrl,
+      row.globalSummary ?? null,
       rooms,
       row.createdAt,
       row.updatedAt,
@@ -210,6 +211,7 @@ export class DrizzleInspectionRepository implements IInspectionRepository {
       agentId: inspection.agentId,
       tenantId: inspection.tenantId,
       pdfUrl: inspection.pdfUrl,
+      globalSummary: inspection.globalSummary,
       createdAt: inspection.createdAt,
       updatedAt: inspection.updatedAt,
     };

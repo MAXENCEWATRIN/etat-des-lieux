@@ -300,3 +300,70 @@ export class RoomDetailResponseDto {
   })
   historicalAttentionPoints!: HistoricalInspectionPointsResponseDto[];
 }
+
+// ---- Inspection report DTOs (M017) ----
+
+export class InspectionReportAttentionPointDto {
+  @ApiProperty({ description: 'Attention point ID' })
+  id!: string;
+
+  @ApiProperty({ description: 'Category (e.g. CLEANLINESS, DAMAGE)' })
+  category!: string;
+
+  @ApiProperty({ description: 'Current description' })
+  description!: string;
+
+  @ApiProperty({ description: 'Current status' })
+  status!: string;
+}
+
+export class InspectionReportPhoto360Dto {
+  @ApiProperty({ description: 'Photo ID' })
+  id!: string;
+
+  @ApiProperty({ description: 'Storage URL' })
+  storageUrl!: string;
+
+  @ApiPropertyOptional({ description: 'Thumbnail URL' })
+  thumbnailUrl!: string | null;
+}
+
+export class InspectionReportRoomDto {
+  @ApiProperty({ description: 'Room ID' })
+  id!: string;
+
+  @ApiProperty({ description: 'Room name' })
+  name!: string;
+
+  @ApiProperty({ description: 'Display order' })
+  orderIndex!: number;
+
+  @ApiPropertyOptional({ description: 'Final enriched consolidation text (or consolidation text as fallback)' })
+  enrichedConsolidationText!: string | null;
+
+  @ApiProperty({ type: [InspectionReportPhoto360Dto], description: '360 photos for this room' })
+  photos360!: InspectionReportPhoto360Dto[];
+
+  @ApiProperty({ type: [InspectionReportAttentionPointDto], description: 'Attention points for this room' })
+  attentionPoints!: InspectionReportAttentionPointDto[];
+}
+
+export class InspectionReportResponseDto {
+  @ApiProperty({ description: 'Inspection ID' })
+  inspectionId!: string;
+
+  @ApiProperty({ description: 'Formatted property address' })
+  propertyAddress!: string;
+
+  @ApiProperty({ enum: ['ENTRY', 'EXIT'], description: 'Inspection type' })
+  inspectionType!: string;
+
+  @ApiPropertyOptional({ description: 'Scheduled inspection date' })
+  inspectionDate!: Date | null;
+
+  @ApiPropertyOptional({ description: 'AI-generated global summary of the entire inspection' })
+  globalSummary!: string | null;
+
+  @ApiProperty({ type: [InspectionReportRoomDto], description: 'Rooms sorted by order index' })
+  rooms!: InspectionReportRoomDto[];
+}

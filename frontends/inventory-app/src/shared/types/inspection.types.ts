@@ -74,3 +74,34 @@ export interface GeneratePdfResponse {
   pdfUrl: string;
   inspectionId: string;
 }
+
+export interface InspectionReportAttentionPoint {
+  id: string;
+  category: string;
+  description: string;
+  status: string;
+}
+
+export interface InspectionReportPhoto {
+  id: string;
+  storageUrl: string;
+  thumbnailUrl: string | null;
+}
+
+export interface InspectionReportRoom {
+  id: string;
+  name: string;
+  orderIndex: number;
+  enrichedConsolidationText: string | null;
+  photos360: InspectionReportPhoto[];
+  attentionPoints: InspectionReportAttentionPoint[];
+}
+
+export interface InspectionReport {
+  inspectionId: string;
+  propertyAddress: string;
+  inspectionType: string;
+  inspectionDate: string | null;
+  globalSummary: string | null;
+  rooms: InspectionReportRoom[];
+}
