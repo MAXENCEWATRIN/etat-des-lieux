@@ -5,8 +5,8 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/compon
 import { toast } from '@shared/components/ui/Toast';
 import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions, InspectionReportPreview } from '@features/inspections';
 import { Photo360Viewer } from '@features/photos';
-import { CreateAttentionPointDialog } from '@features/attention-points';
 import { AudioDescriptionDialog } from '@features/room-descriptions';
+import { CreateElementDialog } from '@features/elements';
 import { useInspection, useCompleteInspection, useAddRoom, useUploadPhoto } from '@features/inspections';
 import { useProperty } from '@features/properties';
 import { useConfigStore } from '@core/stores/config.store';
@@ -20,8 +20,8 @@ export function InspectionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
-  const [selectedRoomForAttention, setSelectedRoomForAttention] = useState<Room | null>(null);
   const [audioDescriptionRoom, setAudioDescriptionRoom] = useState<Room | null>(null);
+  const [elementRoom, setElementRoom] = useState<Room | null>(null);
   const [viewerState, setViewerState] = useState<{
     isOpen: boolean;
     photos: { id: string; url: string }[];
@@ -113,16 +113,6 @@ export function InspectionDetailPage() {
   }
 
   const canEdit = inspection.status === InspectionStatus.IN_PROGRESS;
-
-  const handleCreateAttentionPoint = (room: Room) => {
-    setSelectedRoomForAttention(room);
-  };
-
-  const handleNavigateToAttentionPoints = (room: Room) => {
-    navigate(
-      `/attention-points?propertyId=${inspection.propertyId}&room=${encodeURIComponent(room.name)}`
-    );
-  };
 
   return (
     <div className="space-y-6">
@@ -221,15 +211,13 @@ export function InspectionDetailPage() {
           onUploadPhoto={handleUploadPhoto}
           onViewPhoto={handleViewPhoto}
           isUploading={uploadPhoto.isPending}
-          canCreateAttentionPoint={canEdit}
-          onCreateAttentionPoint={handleCreateAttentionPoint}
           onNavigateToRoomDetail={(room) => navigate(`/inspections/${id}/rooms/${room.id}`)}
-          onNavigateToAttentionPoints={(room) => handleNavigateToAttentionPoints(room)}
           onStartAudioDescription={
             speechToTextMode === 'whisper'
               ? (room) => setAudioDescriptionRoom(room)
               : undefined
           }
+          onAddElement={(room) => setElementRoom(room)}
         />
 
         <AddRoomDialog
@@ -239,13 +227,12 @@ export function InspectionDetailPage() {
           isLoading={addRoom.isPending}
         />
 
-        {selectedRoomForAttention && (
-          <CreateAttentionPointDialog
-            isOpen={true}
-            onClose={() => setSelectedRoomForAttention(null)}
-            room={selectedRoomForAttention}
+        {elementRoom && (
+          <CreateElementDialog
             inspectionId={id!}
-            propertyId={inspection.propertyId}
+            roomId={elementRoom.id}
+            open={true}
+            onOpenChange={(open) => !open && setElementRoom(null)}
           />
         )}
 

@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -10,6 +11,7 @@ import {
   CreateBucketCommand,
 } from '@aws-sdk/client-s3';
 import * as schema from '../src/infrastructure/persistence/drizzle/schema';
+import { seedElementReferences } from '../src/infrastructure/persistence/drizzle/seed/element-references.seed';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool, { schema });
@@ -71,22 +73,6 @@ const AUD_08 = '40000000-0000-4000-a000-000000000008';
 const AUD_09 = '40000000-0000-4000-a000-000000000009';
 const AUD_10 = '40000000-0000-4000-a000-000000000010';
 const AUD_11 = '40000000-0000-4000-a000-000000000011';
-
-const AP_01 = '50000000-0000-4000-a000-000000000001';
-const AP_02 = '50000000-0000-4000-a000-000000000002';
-const AP_03 = '50000000-0000-4000-a000-000000000003';
-const AP_04 = '50000000-0000-4000-a000-000000000004';
-const AP_05 = '50000000-0000-4000-a000-000000000005';
-const AP_06 = '50000000-0000-4000-a000-000000000006';
-const AP_07 = '50000000-0000-4000-a000-000000000007';
-const AP_08 = '50000000-0000-4000-a000-000000000008';
-const AP_09 = '50000000-0000-4000-a000-000000000009';
-const AP_10 = '50000000-0000-4000-a000-000000000010';
-const AP_11 = '50000000-0000-4000-a000-000000000011';
-const AP_12 = '50000000-0000-4000-a000-000000000012';
-
-const PR_01 = '60000000-0000-4000-a000-000000000001';
-const PR_02 = '60000000-0000-4000-a000-000000000002';
 
 const PHO_01 = '70000000-0000-4000-a000-000000000001';
 const PHO_02 = '70000000-0000-4000-a000-000000000002';
@@ -154,6 +140,29 @@ async function uploadOrPlaceholder(
   if (result) return result;
   return { url: `${S3_ENDPOINT}/${BUCKET_NAME}/${s3Key}`, size: 1500000 };
 }
+
+/** Lookup a type ID by nature code + type code from the reference tables */
+async function getTypeId(natureCode: string, typeCode: string): Promise<string> {
+  const nature = await db.query.elementNatures.findFirst({
+    where: eq(schema.elementNatures.code, natureCode),
+  });
+  if (!nature) throw new Error(`Nature not found: ${natureCode}`);
+  const type = await db.query.elementTypes.findFirst({
+    where: eq(schema.elementTypes.code, typeCode),
+  });
+  if (!type) throw new Error(`Type not found: ${typeCode}`);
+  return type.id;
+}
+
+/** Lookup a nature ID by code */
+async function getNatureId(natureCode: string): Promise<string> {
+  const nature = await db.query.elementNatures.findFirst({
+    where: eq(schema.elementNatures.code, natureCode),
+  });
+  if (!nature) throw new Error(`Nature not found: ${natureCode}`);
+  return nature.id;
+}
+
 async function seed() {
   console.log('Starting seed...');
 
@@ -163,15 +172,21 @@ async function seed() {
     console.error('Failed to connect to S3/MinIO. Make sure MinIO is running.');
   }
 
-  // Clear existing data
+  // Clear existing data (order matters for FK constraints)
   console.log('Clearing existing data...');
-  await db.delete(schema.pointReviews);
+  await db.delete(schema.elements);
   await db.delete(schema.roomDescriptions);
   await db.delete(schema.photos360);
-  await db.delete(schema.attentionPoints);
   await db.delete(schema.rooms);
   await db.delete(schema.inspections);
   await db.delete(schema.properties);
+  await db.delete(schema.elementTypes);
+  await db.delete(schema.elementNatures);
+
+  // ---- Element References (natures + types) ----
+  console.log('Seeding element references...');
+  await seedElementReferences(db);
+
   // ---- Properties ----
   console.log('Inserting properties...');
   await db.insert(schema.properties).values([
@@ -300,28 +315,89 @@ async function seed() {
     // P1 INS2 past Salon - historical
     { id: AUD_11, inspectionId: P1_INS2, roomId: P1I2_R1, roomName: 'Salon', rawTranscription: 'Salon etat de sortie. Usure normale du parquet. Peinture jaunie pres de la fenetre sud.', improvedTranscription: null, orderIndex: 0, audioDurationSeconds: 9, createdAt: daysAgo(180), updatedAt: daysAgo(180) },
   ]);
-  // ---- Attention Points ----
-  console.log('Inserting attention points...');
-  await db.insert(schema.attentionPoints).values([
-    { id: AP_01, propertyId: PROP1, roomName: 'Salon', category: 'DEGRADATION', currentStatus: 'STABLE', currentDescription: 'Legeres traces sur le mur est, probablement dues au deplacement de meubles.', isClosed: false, inspectionId: P1_INS1, createdAt: daysAgo(365), updatedAt: daysAgo(365) },
-    { id: AP_02, propertyId: PROP1, roomName: 'Cuisine', category: 'EQUIPMENT', currentStatus: 'OPEN', currentDescription: 'Joint silicone autour de evier presentant des signes de decollement.', isClosed: false, inspectionId: P1_INS2, createdAt: daysAgo(180), updatedAt: daysAgo(180) },
-    { id: AP_03, propertyId: PROP1, roomName: 'Chambre', category: 'DEGRADATION', currentStatus: 'STABLE', currentDescription: 'Legere trace jaunatre au plafond, possiblement ancienne infiltration.', isClosed: false, inspectionId: P1_INS2, createdAt: daysAgo(180), updatedAt: daysAgo(180) },
-    { id: AP_04, propertyId: PROP1, roomName: 'Cuisine', category: 'CLEANLINESS', currentStatus: 'OPEN', currentDescription: 'Cuisine propre et bien entretenue, aucun probleme de proprete constate.', isClosed: false, inspectionId: P1_INS3, createdAt: daysAgo(0), updatedAt: daysAgo(0) },
-    { id: AP_05, propertyId: PROP1, roomName: 'Chambre', category: 'EQUIPMENT', currentStatus: 'IMPROVED', currentDescription: 'Volet roulant fonctionne parfaitement, amelioration par rapport a la precedente inspection.', isClosed: false, inspectionId: P1_INS3, createdAt: daysAgo(0), updatedAt: daysAgo(0) },
-    { id: AP_06, propertyId: PROP2, roomName: 'Salon', category: 'DEGRADATION', currentStatus: 'OPEN', currentDescription: 'Micro-fissure sur le mur porteur cote nord.', isClosed: false, inspectionId: P2_INS1, createdAt: daysAgo(200), updatedAt: daysAgo(200) },
-    { id: AP_07, propertyId: PROP2, roomName: 'Salle de bain', category: 'CLEANLINESS', currentStatus: 'OPEN', currentDescription: 'Traces de calcaire sur le pommeau de douche.', isClosed: false, inspectionId: P2_INS1, createdAt: daysAgo(200), updatedAt: daysAgo(200) },
-    { id: AP_08, propertyId: PROP2, roomName: 'Salle de bain', category: 'CLEANLINESS', currentStatus: 'WORSENED', currentDescription: 'Joints de douche noircis, degradation par rapport a inspection precedente.', isClosed: false, inspectionId: P2_INS2, createdAt: daysAgo(1), updatedAt: daysAgo(1) },
-    { id: AP_09, propertyId: PROP2, roomName: 'Salle de bain', category: 'CLEANLINESS', currentStatus: 'STABLE', currentDescription: 'Calcaire toujours present sur la robinetterie, situation inchangee.', isClosed: false, inspectionId: P2_INS2, createdAt: daysAgo(1), updatedAt: daysAgo(1) },
-    { id: AP_10, propertyId: PROP4, roomName: 'Salon', category: 'OTHER', currentStatus: 'CLOSED', currentDescription: 'Cheminee decorative, fonctionnement verifie et conforme.', isClosed: true, inspectionId: P4_INS1, createdAt: daysAgo(90), updatedAt: daysAgo(90) },
-    { id: AP_11, propertyId: PROP4, roomName: 'Chambre', category: 'EQUIPMENT', currentStatus: 'OPEN', currentDescription: 'Poignee de fenetre legerement desserree.', isClosed: false, inspectionId: P4_INS1, createdAt: daysAgo(90), updatedAt: daysAgo(90) },
-    { id: AP_12, propertyId: PROP4, roomName: 'Chambre', category: 'DEGRADATION', currentStatus: 'OPEN', currentDescription: 'Legere trace de humidite dans le coin superieur droit.', isClosed: false, inspectionId: P4_INS1, createdAt: daysAgo(90), updatedAt: daysAgo(90) },
+
+  // ---- Elements ----
+  console.log('Inserting elements...');
+
+  // Helper to build element rows
+  async function el(
+    inspectionId: string,
+    roomId: string,
+    natureCode: string,
+    typeCode: string,
+    condition: string,
+    description: string,
+    age: number,
+  ) {
+    const natureId = await getNatureId(natureCode);
+    const typeId = await getTypeId(natureCode, typeCode);
+    return {
+      inspectionId,
+      roomId,
+      natureId,
+      typeId,
+      condition,
+      description,
+      createdAt: daysAgo(age),
+      updatedAt: daysAgo(age),
+    };
+  }
+
+  const elementRows = await Promise.all([
+    // --- P1 INS1 (past ENTRY, FROZEN rooms) ---
+    el(P1_INS1, P1I1_R1, 'MUR', 'MUR_PEINT', 'BON', 'Murs blancs en bon etat.', 365),
+    el(P1_INS1, P1I1_R1, 'PARQUET', 'PARQUET_MASSIF', 'BON', 'Parquet chene clair sans rayures.', 365),
+    el(P1_INS1, P1I1_R1, 'OUVRANT', 'FENETRE', 'BON', 'Fenetre double vitrage fonctionnelle.', 365),
+    el(P1_INS1, P1I1_R2, 'EVIER', 'EVIER_INOX', 'BON', 'Evier inox en parfait etat.', 365),
+    el(P1_INS1, P1I1_R2, 'MEUBLE', 'MEUBLE_CUISINE', 'BON', 'Meubles de cuisine en bon etat.', 365),
+    el(P1_INS1, P1I1_R3, 'OUVRANT', 'VOLET_ROULANT', 'BON', 'Volet roulant electrique fonctionnel.', 365),
+    el(P1_INS1, P1I1_R3, 'PLACARD', 'PLACARD_MURAL', 'BON', 'Placard integre en bon etat.', 365),
+
+    // --- P1 INS2 (past EXIT, FROZEN rooms) ---
+    el(P1_INS2, P1I2_R1, 'MUR', 'MUR_PEINT', 'USAGE', 'Legeres traces sur le mur est, dues au deplacement de meubles.', 180),
+    el(P1_INS2, P1I2_R1, 'PARQUET', 'PARQUET_MASSIF', 'USAGE', 'Traces d\'usure visibles sur le parquet.', 180),
+    el(P1_INS2, P1I2_R2, 'EVIER', 'EVIER_INOX', 'USAGE', 'Joint silicone autour de l\'evier presentant des signes de decollement.', 180),
+    el(P1_INS2, P1I2_R2, 'CARRELAGE', 'CARRELAGE_SOL', 'BON', 'Carrelage sol intact.', 180),
+    el(P1_INS2, P1I2_R3, 'PLAFOND', 'PLAFOND_PEINT', 'USAGE', 'Legere trace jaunatre au plafond, possiblement ancienne infiltration.', 180),
+    el(P1_INS2, P1I2_R3, 'OUVRANT', 'VOLET_ROULANT', 'USAGE', 'Volet roulant un peu dur a manoeuvrer.', 180),
+
+    // --- P1 INS3 (active IN_PROGRESS, mixed) ---
+    // Cuisine (REVIEWED)
+    el(P1_INS3, P1I3_R2, 'EVIER', 'EVIER_INOX', 'BON', 'Evier propre, pas de fuite.', 1),
+    el(P1_INS3, P1I3_R2, 'MEUBLE', 'MEUBLE_CUISINE', 'BON', 'Placards ferment bien, bon etat general.', 1),
+    el(P1_INS3, P1I3_R2, 'CARRELAGE', 'CARRELAGE_SOL', 'BON', 'Carrelage au sol intact.', 1),
+    el(P1_INS3, P1I3_R2, 'MUR', 'MUR_PEINT', 'BON', 'Murs propres sans traces.', 1),
+    // Chambre (FROZEN)
+    el(P1_INS3, P1I3_R3, 'MUR', 'MUR_PEINT', 'BON', 'Peinture fraichement refaite.', 1),
+    el(P1_INS3, P1I3_R3, 'PARQUET', 'PARQUET_MASSIF', 'BON', 'Parquet en parfait etat.', 1),
+    el(P1_INS3, P1I3_R3, 'OUVRANT', 'VOLET_ROULANT', 'BON', 'Volet roulant fonctionne parfaitement.', 1),
+    el(P1_INS3, P1I3_R3, 'PLACARD', 'PLACARD_MURAL', 'BON', 'Placard integre en bon etat.', 1),
+
+    // --- P2 INS1 (past ENTRY, FROZEN) ---
+    el(P2_INS1, P2I1_R1, 'OUVRANT', 'BAIE_VITREE', 'BON', 'Baie vitree en parfait etat.', 200),
+    el(P2_INS1, P2I1_R1, 'PARQUET', 'PARQUET_FLOTTANT', 'BON', 'Parquet flottant impeccable.', 200),
+    el(P2_INS1, P2I1_R2, 'PLOMBERIE_SDB', 'DOUCHE_ITALIENNE', 'BON', 'Douche italienne fonctionnelle.', 200),
+    el(P2_INS1, P2I1_R2, 'PLOMBERIE_SDB', 'ROBINETTERIE', 'BON', 'Robinetterie neuve.', 200),
+    el(P2_INS1, P2I1_R2, 'CARRELAGE', 'CARRELAGE_SOL', 'BON', 'Carrelage sol impeccable.', 200),
+
+    // --- P2 INS2 (active EXIT, mixed) ---
+    // Salle de bain (REVIEWED)
+    el(P2_INS2, P2I2_R2, 'PLOMBERIE_SDB', 'ROBINETTERIE', 'USAGE', 'Traces de calcaire sur la robinetterie.', 1),
+    el(P2_INS2, P2I2_R2, 'PLOMBERIE_SDB', 'JOINT_SILICONE', 'DEGRADE', 'Joints de douche noircis.', 1),
+    el(P2_INS2, P2I2_R2, 'CARRELAGE', 'CARRELAGE_SOL', 'BON', 'Carrelage intact, pas de fissures.', 1),
+    el(P2_INS2, P2I2_R2, 'ACCESSOIRE_SDB_EAU', 'MIROIR', 'BON', 'Miroir propre.', 1),
+
+    // --- P4 INS1 (past ENTRY, FROZEN) ---
+    el(P4_INS1, P4I1_R1, 'MUR', 'MUR_PEINT', 'BON', 'Murs en bon etat.', 90),
+    el(P4_INS1, P4I1_R1, 'PARQUET', 'PARQUET_MASSIF', 'BON', 'Parquet massif en bon etat.', 90),
+    el(P4_INS1, P4I1_R1, 'CHAUFFAGE', 'RADIATEUR', 'BON', 'Radiateur fonctionnel.', 90),
+    el(P4_INS1, P4I1_R2, 'OUVRANT', 'FENETRE', 'USAGE', 'Poignee de fenetre legerement desserree.', 90),
+    el(P4_INS1, P4I1_R2, 'PLACARD', 'DRESSING', 'BON', 'Dressing integre en bon etat.', 90),
+    el(P4_INS1, P4I1_R2, 'MUR', 'MUR_PEINT', 'USAGE', 'Legere trace d\'humidite dans le coin superieur droit.', 90),
   ]);
-  // ---- Point Reviews ----
-  console.log('Inserting point reviews...');
-  await db.insert(schema.pointReviews).values([
-    { id: PR_01, pointId: AP_01, inspectionId: P1_INS2, rawTranscription: 'Les traces sur le mur sont toujours presentes mais stable.', improvedTranscription: 'Traces sur le mur est toujours presentes, situation stable.', audioDurationSeconds: 8, statusBefore: 'OPEN', statusAfter: 'STABLE', photos360Ids: [], createdAt: daysAgo(180) },
-    { id: PR_02, pointId: AP_07, inspectionId: P2_INS2, rawTranscription: 'Le calcaire est toujours present sur le pommeau. Pas devolution.', improvedTranscription: 'Traces de calcaire toujours presentes sur le pommeau de douche, situation inchangee.', audioDurationSeconds: 6, statusBefore: 'OPEN', statusAfter: 'STABLE', photos360Ids: [], createdAt: daysAgo(1) },
-  ]);
+
+  await db.insert(schema.elements).values(elementRows);
+
   // ---- Photos ----
   console.log('Inserting photos...');
   const photo1 = await uploadOrPlaceholder('salon.jpg', `inspections/${P1I3_R1}/photos/${PHO_01}.jpg`);
@@ -340,19 +416,19 @@ async function seed() {
   console.log('Seed completed successfully!');
   console.log('-----------------------------------');
   console.log('Created:');
+  console.log('  17 element natures + types (reference data)');
   console.log('  4 properties (with roomConfigs)');
   console.log('  7 inspections (3 IN_PROGRESS, 3 COMPLETED, 1 SIGNED)');
   console.log('  22 rooms (mixed OPEN/REVIEWED/FROZEN statuses)');
   console.log('  11 audio segments (room_descriptions)');
-  console.log('  12 attention points (with inspectionId)');
-  console.log('  2 point reviews');
+  console.log(`  ${elementRows.length} elements (BON/USAGE/DEGRADE conditions)`);
   console.log('  4 photos');
   console.log('-----------------------------------');
   console.log('');
   console.log('Key test scenarios:');
-  console.log('  P1 INS3 (15 Rue de la Paix) - active with OPEN/REVIEWED/FROZEN rooms');
-  console.log('  P2 INS2 (42 Ave Champs-Elysees) - active with OPEN/REVIEWED rooms');
-  console.log('  P3 INS1 (8 Rue du Commerce) - fresh, all rooms OPEN');
+  console.log('  P1 INS3 (15 Rue de la Paix) - active with OPEN/REVIEWED/FROZEN rooms + elements');
+  console.log('  P2 INS2 (42 Ave Champs-Elysees) - active with elements (calcaire, joints)');
+  console.log('  P3 INS1 (8 Rue du Commerce) - fresh, all rooms OPEN, no elements yet');
   console.log('-----------------------------------');
 
   await pool.end();

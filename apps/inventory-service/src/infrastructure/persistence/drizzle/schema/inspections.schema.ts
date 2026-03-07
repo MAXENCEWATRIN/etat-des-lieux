@@ -2,7 +2,6 @@ import { pgTable, uuid, varchar, date, text, timestamp, index } from 'drizzle-or
 import { relations } from 'drizzle-orm';
 import { properties } from './properties.schema';
 import { rooms } from './rooms.schema';
-import { pointReviews } from './point-reviews.schema';
 
 export const inspections = pgTable(
   'inspections',
@@ -33,5 +32,4 @@ export const inspectionsRelations = relations(inspections, ({ one, many }) => ({
     references: [properties.id],
   }),
   rooms: many(rooms),
-  pointReviews: many(pointReviews),
 }));

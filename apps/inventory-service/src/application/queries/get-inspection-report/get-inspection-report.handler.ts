@@ -1,23 +1,43 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { Inject, BadRequestException } from '@nestjs/common';
+import { eq, sql } from 'drizzle-orm';
+import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { GetInspectionReportQuery } from './get-inspection-report.query';
 import {
   IInspectionRepository,
   INSPECTION_REPOSITORY,
-  IAttentionPointRepository,
-  ATTENTION_POINT_REPOSITORY,
+  IElementRepository,
+  ELEMENT_REPOSITORY,
+  IElementReferenceRepository,
+  ELEMENT_REFERENCE_REPOSITORY,
   IPropertyRepository,
   PROPERTY_REPOSITORY,
 } from '../../../domain/repositories';
 import { InspectionId, PropertyId } from '../../../domain/identifiers';
 import { InspectionNotFoundException } from '../../../domain/exceptions';
-import { InspectionStatus, PointCategory, PointStatus } from '@inventory-poc/shared-kernel';
+import { InspectionStatus } from '@inventory-poc/shared-kernel';
+import { DRIZZLE_DB } from '../../../infrastructure/persistence/drizzle/drizzle.module';
+import * as schema from '../../../infrastructure/persistence/drizzle/schema';
 
-export interface InspectionReportAttentionPointDto {
+export interface InspectionReportElementPhotoDto {
   id: string;
-  category: PointCategory;
+  storageUrl: string;
+  thumbnailUrl: string | null;
+}
+
+export interface InspectionReportElementDto {
+  id: string;
+  typeCode: string;
+  typeLabel: string;
+  condition: string;
   description: string;
-  status: PointStatus;
+  photos: InspectionReportElementPhotoDto[];
+}
+
+export interface InspectionReportElementsByNatureDto {
+  natureCode: string;
+  natureLabel: string;
+  elements: InspectionReportElementDto[];
 }
 
 export interface InspectionReportPhoto360Dto {
@@ -32,7 +52,7 @@ export interface InspectionReportRoomDto {
   orderIndex: number;
   enrichedConsolidationText: string | null;
   photos360: InspectionReportPhoto360Dto[];
-  attentionPoints: InspectionReportAttentionPointDto[];
+  elementsByNature: InspectionReportElementsByNatureDto[];
 }
 
 export interface InspectionReportDto {
@@ -51,10 +71,14 @@ export class GetInspectionReportHandler
   constructor(
     @Inject(INSPECTION_REPOSITORY)
     private readonly inspectionRepository: IInspectionRepository,
-    @Inject(ATTENTION_POINT_REPOSITORY)
-    private readonly attentionPointRepository: IAttentionPointRepository,
+    @Inject(ELEMENT_REPOSITORY)
+    private readonly elementRepository: IElementRepository,
+    @Inject(ELEMENT_REFERENCE_REPOSITORY)
+    private readonly elementReferenceRepository: IElementReferenceRepository,
     @Inject(PROPERTY_REPOSITORY)
     private readonly propertyRepository: IPropertyRepository,
+    @Inject(DRIZZLE_DB)
+    private readonly db: NodePgDatabase<typeof schema>,
   ) {}
 
   async execute(query: GetInspectionReportQuery): Promise<InspectionReportDto> {
@@ -82,13 +106,41 @@ export class GetInspectionReportHandler
     );
     const propertyAddress = property ? property.address.format() : inspection.propertyId.value;
 
-    // Load all attention points for this inspection
-    const allAttentionPoints = await this.attentionPointRepository.findByPropertyId(
-      inspection.propertyId,
-    );
-    const inspectionPoints = allAttentionPoints.filter(
-      (p) => p.inspectionId === inspectionId.value,
-    );
+    // Load all elements for this inspection
+    const allElements = await this.elementRepository.findByInspectionId(inspectionId.value);
+
+    // Load reference data
+    const natures = await this.elementReferenceRepository.findAllNatures();
+    const typesGrouped = await this.elementReferenceRepository.findAllTypesGroupedByNature();
+
+    const natureMap = new Map(natures.map((n) => [n.id, n]));
+
+    // Load all element photos for this inspection's elements
+    const elementIds = allElements.map((e) => e.id.value);
+    const photosByElement = new Map<string, InspectionReportElementPhotoDto[]>();
+    if (elementIds.length > 0) {
+      const allPhotos = await this.db
+        .select()
+        .from(schema.elementPhotos)
+        .where(
+          elementIds.length === 1
+            ? eq(schema.elementPhotos.elementId, elementIds[0])
+            : sql`${schema.elementPhotos.elementId} IN (${sql.join(
+                elementIds.map((id) => sql`${id}`),
+                sql`, `,
+              )})`,
+        );
+
+      for (const photo of allPhotos) {
+        const list = photosByElement.get(photo.elementId) ?? [];
+        list.push({
+          id: photo.id,
+          storageUrl: photo.storageUrl,
+          thumbnailUrl: photo.thumbnailUrl,
+        });
+        photosByElement.set(photo.elementId, list);
+      }
+    }
 
     // Build rooms sorted by orderIndex
     const sortedRooms = Array.from(inspection.rooms.values()).sort(
@@ -104,14 +156,45 @@ export class GetInspectionReportHandler
         }),
       );
 
-      const attentionPoints: InspectionReportAttentionPointDto[] = inspectionPoints
-        .filter((p) => p.roomName === room.name)
-        .map((p) => ({
-          id: p.id.value,
-          category: p.category,
-          description: p.currentDescription,
-          status: p.currentStatus,
-        }));
+      // Filter elements for this room
+      const roomElements = allElements.filter((e) => e.roomId === room.id.value);
+
+      // Group elements by nature
+      const byNatureMap = new Map<string, { natureCode: string; natureLabel: string; elements: InspectionReportElementDto[] }>();
+
+      for (const element of roomElements) {
+        const nature = natureMap.get(element.natureId);
+        const natureId = element.natureId;
+        const natureCode = nature?.code ?? '';
+        const natureLabel = nature?.label ?? element.natureId;
+
+        const typesForNature = typesGrouped.get(natureId) ?? [];
+        const type = typesForNature.find((t) => t.id === element.typeId);
+        const typeCode = type?.code ?? '';
+        const typeLabel = type?.label ?? element.typeId;
+
+        if (!byNatureMap.has(natureId)) {
+          byNatureMap.set(natureId, { natureCode, natureLabel, elements: [] });
+        }
+
+        byNatureMap.get(natureId)!.elements.push({
+          id: element.id.value,
+          typeCode,
+          typeLabel,
+          condition: element.condition,
+          description: element.description,
+          photos: photosByElement.get(element.id.value) ?? [],
+        });
+      }
+
+      // Sort natures by their display order (preserve map insertion order from sorted natures)
+      const elementsByNature: InspectionReportElementsByNatureDto[] = [];
+      for (const nature of natures) {
+        const group = byNatureMap.get(nature.id);
+        if (group) {
+          elementsByNature.push(group);
+        }
+      }
 
       return {
         id: room.id.value,
@@ -119,7 +202,7 @@ export class GetInspectionReportHandler
         orderIndex: room.orderIndex,
         enrichedConsolidationText: room.enrichedConsolidationText ?? room.consolidationText,
         photos360,
-        attentionPoints,
+        elementsByNature,
       };
     });
 

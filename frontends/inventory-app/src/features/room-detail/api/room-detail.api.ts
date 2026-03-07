@@ -4,6 +4,8 @@ import type {
   AudioSegmentResponse,
   FinalizeRoomResponse,
   FreezeRoomResponse,
+  ApplyRoomElementsPayload,
+  ApplyRoomElementsResponse,
 } from '@shared/types';
 
 export const roomDetailApi = {
@@ -41,6 +43,22 @@ export const roomDetailApi = {
   freezeRoom: async (inspectionId: string, roomId: string): Promise<FreezeRoomResponse> => {
     const response = await apiClient.post<FreezeRoomResponse>(
       `/inspections/${inspectionId}/rooms/${roomId}/freeze`
+    );
+    return response.data;
+  },
+
+  cancelRoomFinalize: async (inspectionId: string, roomId: string): Promise<void> => {
+    await apiClient.post(`/inspections/${inspectionId}/rooms/${roomId}/cancel-finalize`);
+  },
+
+  applyRoomElements: async (
+    inspectionId: string,
+    roomId: string,
+    payload: ApplyRoomElementsPayload,
+  ): Promise<ApplyRoomElementsResponse> => {
+    const response = await apiClient.post<ApplyRoomElementsResponse>(
+      `/inspections/${inspectionId}/rooms/${roomId}/apply-elements`,
+      payload,
     );
     return response.data;
   },

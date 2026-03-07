@@ -30,6 +30,19 @@ export class MockLlmAgentService implements ILlmAgentService {
     };
   }
 
+  async consolidateRoomDryRun(rawText: string, context: AgentContext): Promise<AgentResult> {
+    this.logger.debug(
+      `Mock LLM agent dry-run consolidation for room "${context.roomName ?? 'unknown'}"`,
+    );
+
+    return {
+      reformulatedText: rawText.trim(),
+      toolCalls: [],
+      elementCandidates: [],
+      provider: 'mock',
+    };
+  }
+
   getProviderName(): string {
     return 'mock';
   }

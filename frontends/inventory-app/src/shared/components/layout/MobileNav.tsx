@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Building2, ClipboardList, AlertTriangle } from 'lucide-react';
+import { Home, Building2, ClipboardList } from 'lucide-react';
 import { cn } from '@shared/utils/cn';
 import { useUiStore } from '@core/stores/ui.store';
 
@@ -7,7 +7,6 @@ const navItems = [
   { to: '/', label: 'Accueil', icon: Home },
   { to: '/properties', label: 'Biens', icon: Building2 },
   { to: '/inspections', label: 'États des lieux', icon: ClipboardList },
-  { to: '/attention-points', label: "Points d'attention", icon: AlertTriangle },
 ];
 
 export function MobileNav() {

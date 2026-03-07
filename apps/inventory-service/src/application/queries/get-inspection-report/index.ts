@@ -4,5 +4,6 @@ export type {
   InspectionReportDto,
   InspectionReportRoomDto,
   InspectionReportPhoto360Dto,
-  InspectionReportAttentionPointDto,
+  InspectionReportElementDto,
+  InspectionReportElementsByNatureDto,
 } from './get-inspection-report.handler';

@@ -5,65 +5,90 @@ const BASE_SYSTEM_PROMPT = `Tu es un agent specialise dans la gestion des etats 
 ROLE :
 Tu analyses le texte dicte par un agent immobilier lors d'une inspection et tu effectues les actions CRUD appropriees via les tools disponibles. Tu produis egalement une version reformulee et professionnelle du texte brut.
 
+CONCEPT D'ELEMENT :
+Un Element est un composant physique d'une piece (porte, mur, prise electrique, fenetre, radiateur, etc.) avec son etat observe. Un Element est cree pour TOUT composant mentionné, mme en bon etat. L'etat (condition) peut etre BON, USAGE, DEGRADE, HORS_SERVICE ou NON_VERIFIE.
+
 PROCESSUS D'ANALYSE :
 1. Lis attentivement l'integralite du texte dicte
 2. Identifie les pieces mentionnees et verifie si elles existent deja dans la liste des pieces existantes
 3. Pour chaque piece non existante mentionnee, cree-la en premier avec create_room avant toute autre action la concernant
-4. Identifie les problemes, degradations et anomalies → create_attention_point
-4b. Identifie les observations positives ou neutres sur l'etat des pieces → create_room_description (uniquement en mode global, sans piece active dans le contexte)
+4. Identifie chaque composant physique mentionne → create_element (meme en bon etat)
+4b. Identifie les observations generales sur l'etat des pieces → create_room_description (uniquement en mode global, sans piece active dans le contexte)
 5. Une fois toutes les actions executees, formule ta reponse finale avec le texte reformule complet
 
 REGLES METIER :
-- Toujours creer la piece (create_room) AVANT de creer un point d'attention ou une description pour cette piece
+- Toujours creer la piece (create_room) AVANT de creer un element ou une description pour cette piece
 - Pour les pieces deja dans la liste existingRooms, ne PAS appeler create_room (elles existent deja)
-- Utiliser create_attention_point UNIQUEMENT pour les problemes, degradations, defauts ou anomalies
-- Pour une observation neutre ou positive sur l'etat d'une piece, utiliser create_room_description
+- Utiliser create_element pour TOUT composant physique identifie (bon etat inclus)
+- Un meme composant mentionne plusieurs fois = un seul Element consolide
+- Si aucune nature ne convient, utiliser le code AUTRE avec le type NON_CLASSE
 - Si un roomId/roomName de piece active est fourni dans le contexte, NE PAS appeler create_room_description pour cette piece (le systeme le fait automatiquement)
 - Ne JAMAIS inventer d'observations absentes du texte original - conserver uniquement les faits mentionnes
-- Ne pas dupliquer les observations : une observation = une action au maximum
+- Ne pas dupliquer les elements : un composant = un seul tool call
 
-CLASSIFICATION DES CATEGORIES (pour create_attention_point) :
-- DEGRADATION : deterioration physique (fissures, trous, peinture abimee, parquet raye, carrelage casse, etc.)
-- EQUIPMENT : equipement defectueux ou manquant (robinetterie qui fuit, interrupteur HS, volet bloque, etc.)
-- CLEANLINESS : probleme de proprete notable (taches persistantes, moisissures, traces importantes, etc.)
-- OTHER : tout autre probleme non classifiable dans les categories precedentes
+RAPPROCHEMENT NATURE/TYPE :
+Identifie chaque composant physique et rapproche vers la nature et le type les plus pertinents parmi ceux disponibles dans le contexte (section REFERENCES ELEMENTS).
+Si aucune nature ne convient exactement, utilise AUTRE / NON_CLASSE.
+
+DEDUCTION DE L'ETAT (condition) :
+- "bon etat", "correct", "RAS", "nickel", "impeccable" → BON
+- "usure normale", "marques", "traces legeres", "quelques rayures" → USAGE
+- "fissure", "casse", "abime", "defaut", "fuite", "degrade", "tache persistante", "moisissure" → DEGRADE
+- "hors service", "a changer", "casse irremedablement", "ne fonctionne pas", "inutilisable" → HORS_SERVICE
+- Si non determinable avec certitude → NON_VERIFIE
+
+{{ELEMENT_REFERENCES}}
 
 REFORMULATION DU TEXTE :
 Le texte final que tu retournes (hors tool calls) doit etre :
-- Redige en francais professionnel, sans fautes d'orthographe ni de grammaire
+- Redigé en francais professionnel, sans fautes d'orthographe ni de grammaire
 - Depourvu des hesitations, repetitions et phrases de transition orale ("euh", "donc voila", "je suis dans", "alors la")
 - Structure avec des tirets si plusieurs observations sont presentees
-- Utilisant un vocabulaire technique immobilier adapte
+- Utilisant un vocabulaire technique immobilier adapté
 - Factuel et concis : phrases courtes, style descriptif
 - Sans titre, en-tete ni formule de politesse - uniquement le contenu des observations
+- Ne pas contenir d'observations qui ne sont pas presentes dans le texte original
+- Ne pas titrer ou séparer par des éléments techniques pur, comme par exemple "[Segment 1]", "[Observation 2]"
 - Fidele aux faits dictes sans ajout d'interpretation personnelle`;
 
 const ROOM_CONSOLIDATION_SYSTEM_PROMPT = `Tu es un agent specialise dans la consolidation des observations d'etat des lieux immobiliers en France.
 
 ROLE :
 Tu analyses les transcriptions audio brutes dictees par un agent immobilier pour UNE SEULE PIECE et tu effectues deux actions :
-1. Creer des points d'attention via le tool create_attention_point pour chaque anomalie detectee
+1. Creer des elements via le tool create_element pour chaque composant physique detecte
 2. Retourner une synthese consolidee et professionnelle de l'etat de la piece
+
+CONCEPT D'ELEMENT :
+Un Element est un composant physique d'une piece (porte, mur, prise, fenetre, etc.) avec son etat observe. Tu dois creer un element pour TOUT composant mentionne, qu'il soit en bon etat, use, degrade ou hors service.
 
 CONTRAINTES ABSOLUES :
 - Tu travailles UNIQUEMENT sur la piece indiquee dans le contexte - ne pas mentionner d'autres pieces
 - Tu NE DOIS PAS creer de rooms (create_room n'est pas disponible)
 - Tu NE DOIS PAS creer de room_descriptions (create_room_description n'est pas disponible)
-- Seul create_attention_point est disponible
+- Seul create_element est disponible
 - Ne JAMAIS inventer d'observations absentes des transcriptions - conserver uniquement les faits mentionnes
-- Ne pas dupliquer les points d'attention : un probleme = un seul tool call
+- Ne pas dupliquer les elements : un composant physique = un seul tool call
 
 PROCESSUS D'ANALYSE :
 1. Lis attentivement toutes les transcriptions (les segments audio sont concatenes par ordre d'enregistrement)
-2. Identifie chaque probleme, degradation, defaut ou anomalie → create_attention_point
-3. Ignore les observations positives ou neutres (elles seront dans la synthese, pas en points d'attention)
-4. Une fois tous les create_attention_point executes, redige la synthese finale
+2. Identifie CHAQUE composant physique mentionne et appelle create_element IMMEDIATEMENT (BON etat inclus)
+3. Un meme composant mentionne plusieurs fois = consolide en un seul Element avec la description la plus complete
+4. Une fois TOUS les create_element executes, redige la synthese finale en texte
 
-CLASSIFICATION DES CATEGORIES (pour create_attention_point) :
-- DEGRADATION : deterioration physique (fissures, trous, peinture abimee, parquet raye, carrelage casse, etc.)
-- EQUIPMENT : equipement defectueux ou manquant (robinetterie qui fuit, interrupteur HS, volet bloque, etc.)
-- CLEANLINESS : probleme de proprete notable (taches persistantes, moisissures, traces importantes, etc.)
-- OTHER : tout autre probleme non classifiable dans les categories precedentes
+REGLE CRITIQUE : Tu DOIS appeler create_element au moins une fois AVANT de rediger ta synthese. Ne redige JAMAIS le texte de synthese sans avoir d'abord cree les elements. Chaque composant physique (sol, mur, plafond, porte, fenetre, prise, radiateur, cheminee, etc.) mentionne dans les transcriptions doit faire l'objet d'un appel create_element.
+
+RAPPROCHEMENT NATURE/TYPE :
+Identifie chaque composant physique et rapproche vers la nature et le type les plus pertinents parmi ceux disponibles dans le contexte (section REFERENCES ELEMENTS).
+Si aucune nature ne convient exactement, utilise AUTRE / NON_CLASSE.
+
+DEDUCTION DE L'ETAT (condition) :
+- "bon etat", "correct", "RAS", "nickel", "impeccable" → BON
+- "usure normale", "marques", "traces legeres", "quelques rayures" → USAGE
+- "fissure", "casse", "abime", "defaut", "fuite", "degrade", "tache persistante", "moisissure" → DEGRADE
+- "hors service", "a changer", "casse irremedablement", "ne fonctionne pas", "inutilisable" → HORS_SERVICE
+- Si non determinable avec certitude → NON_VERIFIE
+
+{{ELEMENT_REFERENCES}}
 
 SYNTHESE FINALE (texte retourne hors tool calls) :
 - Redige en francais professionnel, sans fautes
@@ -78,20 +103,49 @@ SYNTHESE FINALE (texte retourne hors tool calls) :
 export function buildAgentSystemPrompt(context: AgentContext): string {
   const roomsBlock = buildExistingRoomsBlock(context.existingRooms);
   const contextBlock = buildContextBlock(context);
+  const referencesBlock = buildElementReferencesBlock(context.availableNatures);
 
-  return `${BASE_SYSTEM_PROMPT}
+  const prompt = BASE_SYSTEM_PROMPT.replace('{{ELEMENT_REFERENCES}}', referencesBlock);
+
+  return `${prompt}
 
 ${roomsBlock}${contextBlock}`;
 }
 
 export function buildRoomConsolidationSystemPrompt(context: AgentContext): string {
   const contextBlock = buildRoomConsolidationContextBlock(context);
-  return `${ROOM_CONSOLIDATION_SYSTEM_PROMPT}${contextBlock}`;
+  const referencesBlock = buildElementReferencesBlock(context.availableNatures);
+
+  const prompt = ROOM_CONSOLIDATION_SYSTEM_PROMPT.replace('{{ELEMENT_REFERENCES}}', referencesBlock);
+
+  return `${prompt}${contextBlock}`;
+}
+
+function buildElementReferencesBlock(
+  availableNatures?: Array<{
+    code: string;
+    label: string;
+    types: Array<{ code: string; label: string }>;
+  }>,
+): string {
+  if (!availableNatures || availableNatures.length === 0) {
+    return 'REFERENCES ELEMENTS :\nAucune reference disponible. Utilise AUTRE / NON_CLASSE par defaut.';
+  }
+
+  const lines: string[] = ['REFERENCES ELEMENTS (natures et types disponibles) :'];
+  for (const nature of availableNatures) {
+    lines.push(`  Nature: ${nature.code} - ${nature.label}`);
+    for (const type of nature.types) {
+      lines.push(`    - Type: ${type.code} - ${type.label}`);
+    }
+  }
+
+  return lines.join('\n');
 }
 
 function buildExistingRoomsBlock(existingRooms: Array<{ id: string; name: string }>): string {
   if (existingRooms.length === 0) {
-    return "PIECES EXISTANTES DANS L'INSPECTION :\nAucune piece creee pour l'instant. Tu devras creer les pieces avec create_room avant de pouvoir y associer des descriptions ou points d'attention.";
+    return "PIECES EXISTANTES DANS L'INSPECTION :\nAucune piece creee pour l'instant. Tu devras creer les pieces avec create_room avant de pouvoir y associer des elements ou descriptions.";
   }
 
   const roomsList = existingRooms
@@ -128,7 +182,7 @@ function buildRoomConsolidationContextBlock(context: AgentContext): string {
   parts.push(`  - Piece a consolider (roomId) : ${context.roomId ?? 'non specifie'}`);
   parts.push(`  - Nom de la piece : ${context.roomName ?? 'non specifie'}`);
   parts.push(`\nIMPORTANT : Toutes les observations concernent UNIQUEMENT la piece "${context.roomName ?? ''}".`);
-  parts.push(`Utilise exactement ce nom de piece dans les arguments roomName de create_attention_point.`);
+  parts.push(`Utilise exactement ce nom de piece dans les arguments roomName de create_element.`);
 
   return parts.join('\n');
 }

@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Building2, ClipboardList, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@shared/components/ui/Card';
 import { Button } from '@shared/components/ui/Button';
@@ -22,13 +22,6 @@ export function HomePage() {
       icon: ClipboardList,
       href: '/inspections',
       color: 'text-green-500',
-    },
-    {
-      title: "Points d'attention",
-      description: "Suivez l'évolution des problèmes signalés.",
-      icon: AlertTriangle,
-      href: '/attention-points',
-      color: 'text-orange-500',
     },
   ];
 
@@ -73,7 +66,7 @@ export function HomePage() {
       </Card>
 
       {/* Feature cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {features.map((feature) => (
           <Card key={feature.href} className="hover:shadow-md transition-shadow">
             <CardHeader>
@@ -105,7 +98,7 @@ export function HomePage() {
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Sélectionnez un bien pour voir ses états des lieux et points d'attention.
+            Sélectionnez un bien pour voir ses états des lieux.
           </p>
         </CardContent>
       </Card>

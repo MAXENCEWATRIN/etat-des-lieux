@@ -8,10 +8,14 @@ import {
   IsDateString,
   IsNumber,
   IsBoolean,
+  IsArray,
+  ValidateNested,
   Min,
   MaxLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { InspectionType, InspectionStatus } from '@inventory-poc/shared-kernel';
+import { ElementCondition } from '../../domain/value-objects';
 
 export class CreateInspectionDto {
   @ApiProperty({ description: 'Property ID' })
@@ -193,17 +197,46 @@ export class AudioSegmentResponseDto {
   createdAt!: Date;
 }
 
-export class FinalizeRoomAttentionPointResponseDto {
-  @ApiProperty({ description: 'Attention point ID' })
-  attentionPointId!: string;
+export class ElementCandidateResponseDto {
+  @ApiProperty({ description: 'Temporary candidate ID' })
+  tempId!: string;
 
   @ApiProperty({ description: 'Room name' })
   roomName!: string;
 
-  @ApiProperty({ description: 'Category' })
-  category!: string;
+  @ApiProperty({ description: 'Nature code (e.g. PLAFOND, ELECTRICITE)' })
+  natureCode!: string;
 
-  @ApiProperty({ description: 'Description' })
+  @ApiProperty({ description: 'Type code (e.g. PLAFOND_PEINT, PLAFONNIER)' })
+  typeCode!: string;
+
+  @ApiProperty({ description: 'Detected condition' })
+  condition!: string;
+
+  @ApiProperty({ description: 'AI-generated description' })
+  description!: string;
+}
+
+export class ExistingElementResponseDto {
+  @ApiProperty({ description: 'Element ID' })
+  id!: string;
+
+  @ApiProperty({ description: 'Nature code' })
+  natureCode!: string;
+
+  @ApiProperty({ description: 'Nature label' })
+  natureLabel!: string;
+
+  @ApiProperty({ description: 'Type code' })
+  typeCode!: string;
+
+  @ApiProperty({ description: 'Type label' })
+  typeLabel!: string;
+
+  @ApiProperty({ description: 'Element condition' })
+  condition!: string;
+
+  @ApiProperty({ description: 'Element description' })
   description!: string;
 }
 
@@ -212,10 +245,72 @@ export class FinalizeRoomResponseDto {
   consolidationText!: string;
 
   @ApiProperty({
-    type: [FinalizeRoomAttentionPointResponseDto],
-    description: 'Attention points created by the AI agent during finalization',
+    type: [ElementCandidateResponseDto],
+    description: 'Element candidates proposed by the AI (not yet persisted)',
   })
-  attentionPoints!: FinalizeRoomAttentionPointResponseDto[];
+  candidates!: ElementCandidateResponseDto[];
+
+  @ApiProperty({
+    type: [ExistingElementResponseDto],
+    description: 'Existing manually-created elements for conflict detection',
+  })
+  existingElements!: ExistingElementResponseDto[];
+}
+
+export class ApplyElementActionDto {
+  @ApiProperty({ enum: ['create', 'update', 'delete'], description: 'Action to perform' })
+  @IsString()
+  @IsNotEmpty()
+  action!: 'create' | 'update' | 'delete';
+
+  @ApiPropertyOptional({ description: 'Existing element ID (required for update/delete)' })
+  @IsOptional()
+  @IsUUID()
+  elementId?: string;
+
+  @ApiPropertyOptional({ description: 'Nature code (required for create)' })
+  @IsOptional()
+  @IsString()
+  natureCode?: string;
+
+  @ApiPropertyOptional({ description: 'Type code' })
+  @IsOptional()
+  @IsString()
+  typeCode?: string;
+
+  @ApiPropertyOptional({ description: 'Element condition' })
+  @IsOptional()
+  @IsString()
+  condition?: string;
+
+  @ApiPropertyOptional({ description: 'Element description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+}
+
+export class ApplyRoomElementsDto {
+  @ApiProperty({ type: [ApplyElementActionDto], description: 'List of element actions to apply' })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ApplyElementActionDto)
+  elements!: ApplyElementActionDto[];
+
+  @ApiProperty({ description: 'Final consolidation text (may be edited by user)' })
+  @IsString()
+  @IsNotEmpty()
+  consolidationText!: string;
+}
+
+export class ApplyRoomElementsResponseDto {
+  @ApiProperty({ description: 'Number of elements created' })
+  createdCount!: number;
+
+  @ApiProperty({ description: 'Number of elements updated' })
+  updatedCount!: number;
+
+  @ApiProperty({ description: 'Number of elements deleted' })
+  deletedCount!: number;
 }
 
 export class FreezeRoomResponseDto {
@@ -223,44 +318,33 @@ export class FreezeRoomResponseDto {
   enrichedConsolidationText!: string;
 }
 
-export class RoomDetailAttentionPointDto {
-  @ApiProperty({ description: 'Attention point ID' })
+export class RoomDetailElementDto {
+  @ApiProperty({ description: 'Element ID' })
   id!: string;
 
-  @ApiProperty({ description: 'Category' })
-  category!: string;
+  @ApiProperty({ description: 'Nature code' })
+  natureCode!: string;
 
-  @ApiProperty({ description: 'Current description' })
-  currentDescription!: string;
+  @ApiProperty({ description: 'Nature label' })
+  natureLabel!: string;
 
-  @ApiProperty({ description: 'Current status' })
-  currentStatus!: string;
+  @ApiProperty({ description: 'Type code' })
+  typeCode!: string;
 
-  @ApiProperty({ description: 'Whether the point is closed' })
-  isClosed!: boolean;
+  @ApiProperty({ description: 'Type label' })
+  typeLabel!: string;
+
+  @ApiProperty({ enum: ElementCondition, description: 'Element condition' })
+  condition!: ElementCondition;
+
+  @ApiProperty({ description: 'Element description' })
+  description!: string;
 
   @ApiProperty({ description: 'Creation date' })
   createdAt!: Date;
 
   @ApiProperty({ description: 'Last update date' })
   updatedAt!: Date;
-}
-
-export class HistoricalInspectionPointsResponseDto {
-  @ApiProperty({ description: 'Historical inspection ID' })
-  inspectionId!: string;
-
-  @ApiPropertyOptional({ description: 'Inspection scheduled date' })
-  inspectionDate!: Date | null;
-
-  @ApiProperty({ description: 'Inspection type (ENTRY or EXIT)' })
-  inspectionType!: string;
-
-  @ApiProperty({
-    type: [RoomDetailAttentionPointDto],
-    description: 'Attention points from that inspection',
-  })
-  points!: RoomDetailAttentionPointDto[];
 }
 
 export class RoomDetailResponseDto {
@@ -289,32 +373,40 @@ export class RoomDetailResponseDto {
   audioSegments!: AudioSegmentResponseDto[];
 
   @ApiProperty({
-    type: [RoomDetailAttentionPointDto],
-    description: 'Attention points created during this inspection for this room',
+    type: [RoomDetailElementDto],
+    description: 'Elements identified in this room during this inspection',
   })
-  currentAttentionPoints!: RoomDetailAttentionPointDto[];
-
-  @ApiProperty({
-    type: [HistoricalInspectionPointsResponseDto],
-    description: 'Attention points from previous inspections, grouped by inspection',
-  })
-  historicalAttentionPoints!: HistoricalInspectionPointsResponseDto[];
+  elements!: RoomDetailElementDto[];
 }
 
-// ---- Inspection report DTOs (M017) ----
+// ---- Inspection report DTOs ----
 
-export class InspectionReportAttentionPointDto {
-  @ApiProperty({ description: 'Attention point ID' })
+export class InspectionReportElementDto {
+  @ApiProperty({ description: 'Element ID' })
   id!: string;
 
-  @ApiProperty({ description: 'Category (e.g. CLEANLINESS, DAMAGE)' })
-  category!: string;
+  @ApiProperty({ description: 'Type code' })
+  typeCode!: string;
 
-  @ApiProperty({ description: 'Current description' })
+  @ApiProperty({ description: 'Type label' })
+  typeLabel!: string;
+
+  @ApiProperty({ enum: ElementCondition, description: 'Element condition' })
+  condition!: ElementCondition;
+
+  @ApiProperty({ description: 'Element description' })
   description!: string;
+}
 
-  @ApiProperty({ description: 'Current status' })
-  status!: string;
+export class InspectionReportElementsByNatureDto {
+  @ApiProperty({ description: 'Nature code' })
+  natureCode!: string;
+
+  @ApiProperty({ description: 'Nature label' })
+  natureLabel!: string;
+
+  @ApiProperty({ type: [InspectionReportElementDto], description: 'Elements for this nature' })
+  elements!: InspectionReportElementDto[];
 }
 
 export class InspectionReportPhoto360Dto {
@@ -344,8 +436,11 @@ export class InspectionReportRoomDto {
   @ApiProperty({ type: [InspectionReportPhoto360Dto], description: '360 photos for this room' })
   photos360!: InspectionReportPhoto360Dto[];
 
-  @ApiProperty({ type: [InspectionReportAttentionPointDto], description: 'Attention points for this room' })
-  attentionPoints!: InspectionReportAttentionPointDto[];
+  @ApiProperty({
+    type: [InspectionReportElementsByNatureDto],
+    description: 'Elements grouped by nature for this room',
+  })
+  elementsByNature!: InspectionReportElementsByNatureDto[];
 }
 
 export class InspectionReportResponseDto {

@@ -1,7 +1,6 @@
 import { pgTable, uuid, varchar, integer, timestamp, jsonb } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { inspections } from './inspections.schema';
-import { attentionPoints } from './attention-points.schema';
 
 export const properties = pgTable('properties', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -19,5 +18,4 @@ export const properties = pgTable('properties', {
 
 export const propertiesRelations = relations(properties, ({ many }) => ({
   inspections: many(inspections),
-  attentionPoints: many(attentionPoints),
 }));

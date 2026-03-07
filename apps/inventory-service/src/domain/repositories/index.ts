@@ -4,11 +4,6 @@ export {
 } from './inspection.repository.interface';
 
 export {
-  IAttentionPointRepository,
-  ATTENTION_POINT_REPOSITORY,
-} from './attention-point.repository.interface';
-
-export {
   IPropertyRepository,
   PROPERTY_REPOSITORY,
   Property,
@@ -18,3 +13,15 @@ export {
   IRoomDescriptionRepository,
   ROOM_DESCRIPTION_REPOSITORY,
 } from './room-description.repository.interface';
+
+export {
+  IElementRepository,
+  ELEMENT_REPOSITORY,
+} from './element.repository.interface';
+
+export {
+  IElementReferenceRepository,
+  ELEMENT_REFERENCE_REPOSITORY,
+  type ElementNatureRef,
+  type ElementTypeRef,
+} from './element-reference.repository.interface';

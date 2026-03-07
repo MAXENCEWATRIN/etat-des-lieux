@@ -5,8 +5,8 @@ import { MockLlmAgentService } from './mock-llm-agent.service';
 import { OpenAILlmAgentService } from './openai-llm-agent.service';
 import {
   RoomToolExecutor,
-  AttentionPointToolExecutor,
   RoomDescriptionToolExecutor,
+  ElementToolExecutor,
 } from './tool-executors';
 
 const logger = new Logger('LlmAgentModule');
@@ -15,16 +15,21 @@ const logger = new Logger('LlmAgentModule');
 @Module({
   providers: [
     RoomToolExecutor,
-    AttentionPointToolExecutor,
     RoomDescriptionToolExecutor,
+    ElementToolExecutor,
     {
       provide: LLM_AGENT_SERVICE,
-      inject: [ConfigService, RoomToolExecutor, AttentionPointToolExecutor, RoomDescriptionToolExecutor],
+      inject: [
+        ConfigService,
+        RoomToolExecutor,
+        RoomDescriptionToolExecutor,
+        ElementToolExecutor,
+      ],
       useFactory: (
         configService: ConfigService,
         roomToolExecutor: RoomToolExecutor,
-        attentionPointToolExecutor: AttentionPointToolExecutor,
         roomDescriptionToolExecutor: RoomDescriptionToolExecutor,
+        elementToolExecutor: ElementToolExecutor,
       ) => {
         const enabled =
           configService.get<string>('LLM_AGENT_ENABLED', 'false') === 'true';
@@ -40,8 +45,8 @@ const logger = new Logger('LlmAgentModule');
         return new OpenAILlmAgentService(
           configService,
           roomToolExecutor,
-          attentionPointToolExecutor,
           roomDescriptionToolExecutor,
+          elementToolExecutor,
         );
       },
     },

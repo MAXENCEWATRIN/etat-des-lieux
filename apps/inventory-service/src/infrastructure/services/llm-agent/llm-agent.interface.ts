@@ -6,6 +6,11 @@ export interface AgentContext {
   roomId?: string;
   roomName?: string;
   existingRooms: Array<{ id: string; name: string }>;
+  availableNatures?: Array<{
+    code: string;
+    label: string;
+    types: Array<{ code: string; label: string }>;
+  }>;
 }
 
 export interface AgentToolCall {
@@ -14,11 +19,21 @@ export interface AgentToolCall {
   result: unknown;
 }
 
+export interface ElementCandidate {
+  tempId: string;
+  roomName: string;
+  natureCode: string;
+  typeCode: string;
+  condition: string;
+  description: string;
+}
+
 export interface AgentResult {
   reformulatedText: string;
   toolCalls: AgentToolCall[];
   provider: string;
   tokensUsed?: number;
+  elementCandidates?: ElementCandidate[];
 }
 
 export interface ILlmAgentService {
@@ -33,6 +48,12 @@ export interface ILlmAgentService {
    * Only creates attention points, returns a consolidated summary text.
    */
   consolidateRoom(rawText: string, context: AgentContext): Promise<AgentResult>;
+
+  /**
+   * Room consolidation dry-run: same as consolidateRoom but does NOT persist elements.
+   * Returns element candidates for user review.
+   */
+  consolidateRoomDryRun(rawText: string, context: AgentContext): Promise<AgentResult>;
 
   getProviderName(): string;
 }

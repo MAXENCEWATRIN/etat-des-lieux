@@ -3,7 +3,6 @@ export { GetRoomDetailHandler } from './get-room-detail.handler';
 export type {
   RoomDetailDto,
   AudioSegmentDto,
-  AttentionPointSummaryDto,
-  HistoricalInspectionPointsDto,
+  ElementSummaryDto,
   Photo360SummaryDto,
 } from './get-room-detail.handler';

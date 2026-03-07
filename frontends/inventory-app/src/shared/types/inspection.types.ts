@@ -1,4 +1,6 @@
 import { InspectionType, InspectionStatus } from './enums';
+import type { ElementsByNatureGroup } from './element.types';
+import type { RoomStatus } from './room-detail.types';
 
 export interface Photo360 {
   id: string;
@@ -11,6 +13,7 @@ export interface Room {
   id: string;
   name: string;
   orderIndex: number;
+  status: RoomStatus;
   photos360: Photo360[];
   createdAt: string;
 }
@@ -75,13 +78,6 @@ export interface GeneratePdfResponse {
   inspectionId: string;
 }
 
-export interface InspectionReportAttentionPoint {
-  id: string;
-  category: string;
-  description: string;
-  status: string;
-}
-
 export interface InspectionReportPhoto {
   id: string;
   storageUrl: string;
@@ -94,7 +90,7 @@ export interface InspectionReportRoom {
   orderIndex: number;
   enrichedConsolidationText: string | null;
   photos360: InspectionReportPhoto[];
-  attentionPoints: InspectionReportAttentionPoint[];
+  elementsByNature: ElementsByNatureGroup[];
 }
 
 export interface InspectionReport {

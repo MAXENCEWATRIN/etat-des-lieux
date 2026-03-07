@@ -1,6 +1,7 @@
-import { Camera, Image, AlertTriangle, ChevronRight, Mic } from 'lucide-react';
+import { Camera, Image, ChevronRight, Mic, Plus } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { Photo360Thumbnail } from '@features/photos';
+import { RoomStatusBadge } from '@features/room-detail/components';
 import type { Room } from '@shared/types/inspection.types';
 import { ROOM_TYPE_MAP } from '@shared/constants/room-types';
 import { getRoomTypeFromName } from '@shared/utils/room-type-from-name';
@@ -11,11 +12,9 @@ interface RoomCardProps {
   onUploadPhoto: (file: File) => void;
   onViewPhoto: (photos: { id: string; url: string }[], index: number) => void;
   isUploading: boolean;
-  canCreateAttentionPoint?: boolean;
-  onCreateAttentionPoint?: () => void;
-  onNavigateToAttentionPoints?: () => void;
   onNavigateToRoomDetail?: () => void;
   onStartAudioDescription?: () => void;
+  onAddElement?: () => void;
 }
 
 export function RoomCard({
@@ -24,11 +23,9 @@ export function RoomCard({
   onUploadPhoto,
   onViewPhoto,
   isUploading,
-  canCreateAttentionPoint = false,
-  onCreateAttentionPoint,
-  onNavigateToAttentionPoints,
   onNavigateToRoomDetail,
   onStartAudioDescription,
+  onAddElement,
 }: RoomCardProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -46,6 +43,9 @@ export function RoomCard({
   const roomType = getRoomTypeFromName(room.name);
   const RoomIcon = roomType ? ROOM_TYPE_MAP[roomType]?.Icon : null;
 
+  const isRoomOpen = room.status === 'OPEN';
+  const canModifyContent = canEdit && isRoomOpen;
+
   const handleCardClick = (e: React.MouseEvent) => {
     // Don't trigger navigation if clicking on buttons or inputs
     const target = e.target as HTMLElement;
@@ -56,16 +56,12 @@ export function RoomCard({
     ) {
       return;
     }
-    if (onNavigateToRoomDetail) {
-      onNavigateToRoomDetail();
-    } else {
-      onNavigateToAttentionPoints?.();
-    }
+    onNavigateToRoomDetail?.();
   };
 
   return (
     <Card
-      className={(onNavigateToRoomDetail || onNavigateToAttentionPoints) ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}
+      className={onNavigateToRoomDetail ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}
       onClick={handleCardClick}
     >
       <CardHeader className="pb-2">
@@ -75,10 +71,8 @@ export function RoomCard({
             {room.name}
           </CardTitle>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">
-              {room.photos360.length} photo{room.photos360.length !== 1 ? 's' : ''}
-            </span>
-            {(onNavigateToRoomDetail || onNavigateToAttentionPoints) && (
+            <RoomStatusBadge status={room.status} />
+            {onNavigateToRoomDetail && (
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             )}
           </div>
@@ -132,24 +126,26 @@ export function RoomCard({
               </Button>
             </label>
 
-            {canCreateAttentionPoint && onCreateAttentionPoint && (
+            {onAddElement && (
               <Button
                 variant="outline"
                 size="sm"
                 className="w-full"
-                onClick={onCreateAttentionPoint}
+                onClick={onAddElement}
+                disabled={!canModifyContent}
               >
-                <AlertTriangle className="h-4 w-4 mr-2" />
-                Signaler un probleme
+                <Plus className="h-4 w-4 mr-2" />
+                Ajouter un element
               </Button>
             )}
 
-            {canEdit && onStartAudioDescription && (
+            {onStartAudioDescription && (
               <Button
                 variant="outline"
                 size="sm"
                 className="w-full"
                 onClick={onStartAudioDescription}
+                disabled={!canModifyContent}
               >
                 <Mic className="h-4 w-4 mr-2" />
                 Description audio de la piece

@@ -30,6 +30,7 @@ import {
   CreateInspectionDto,
   AddRoomDto,
   GeneratePdfDto,
+  ApplyRoomElementsDto,
   CreateInspectionResponseDto,
   AddRoomResponseDto,
   UploadPhotoResponseDto,
@@ -41,6 +42,7 @@ import {
   FreezeRoomResponseDto,
   RoomDetailResponseDto,
   InspectionReportResponseDto,
+  ApplyRoomElementsResponseDto,
 } from '../dtos/inspection.dto';
 import {
   CreateInspectionCommand,
@@ -51,6 +53,8 @@ import {
   CreateRoomDescriptionCommand,
   FinalizeRoomCommand,
   FreezeRoomCommand,
+  ApplyRoomElementsCommand,
+  CancelRoomFinalizeCommand,
 } from '../../application/commands';
 import {
   GetInspectionWithHistoryQuery,
@@ -58,6 +62,9 @@ import {
   GetRoomDetailQuery,
   GetInspectionReportQuery,
 } from '../../application/queries';
+import { FinalizeRoomResult } from '../../application/commands/finalize-room';
+import { ApplyRoomElementsResult } from '../../application/commands/apply-room-elements';
+import { RoomDetailDto } from '../../application/queries/get-room-detail';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 const MAX_AUDIO_SIZE = 20 * 1024 * 1024; // 20MB
@@ -225,7 +232,7 @@ export class InspectionsController {
   // ---- Room workflow endpoints (M016) ----
 
   @Get(':inspectionId/rooms/:roomId')
-  @ApiOperation({ summary: 'Get room detail with audio segments and attention points' })
+  @ApiOperation({ summary: 'Get room detail with audio segments and elements' })
   @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
   @ApiParam({ name: 'roomId', description: 'Room ID' })
   @ApiOkResponse({ type: RoomDetailResponseDto })
@@ -235,7 +242,40 @@ export class InspectionsController {
     @Param('roomId') roomId: string,
   ): Promise<RoomDetailResponseDto> {
     const query = new GetRoomDetailQuery(inspectionId, roomId);
-    return await this.queryBus.execute(query);
+    const result: RoomDetailDto = await this.queryBus.execute(query);
+
+    return {
+      id: result.id,
+      name: result.name,
+      status: result.status,
+      orderIndex: result.orderIndex,
+      consolidationText: result.consolidationText,
+      enrichedConsolidationText: result.enrichedConsolidationText,
+      photos360: result.photos360.map((p) => ({
+        id: p.id,
+        storageUrl: p.storageUrl,
+        thumbnailUrl: p.thumbnailUrl,
+        capturedAt: p.capturedAt,
+      })),
+      audioSegments: result.audioSegments.map((s) => ({
+        id: s.id,
+        rawTranscription: s.rawTranscription,
+        audioDurationSeconds: s.audioDurationSeconds,
+        orderIndex: s.orderIndex,
+        createdAt: s.createdAt,
+      })),
+      elements: result.elements.map((e) => ({
+        id: e.id,
+        natureCode: e.natureCode,
+        natureLabel: e.natureLabel,
+        typeCode: e.typeCode,
+        typeLabel: e.typeLabel,
+        condition: e.condition as import('../../domain/value-objects').ElementCondition,
+        description: e.description,
+        createdAt: e.createdAt,
+        updatedAt: e.updatedAt,
+      })),
+    };
   }
 
   @Post(':inspectionId/rooms/:roomId/audio-segments')
@@ -309,7 +349,49 @@ export class InspectionsController {
     @Param('roomId') roomId: string,
   ): Promise<FinalizeRoomResponseDto> {
     const command = new FinalizeRoomCommand(inspectionId, roomId);
-    return await this.commandBus.execute(command);
+    const result: FinalizeRoomResult = await this.commandBus.execute(command);
+    return {
+      consolidationText: result.consolidationText,
+      candidates: result.candidates,
+      existingElements: result.existingElements,
+    };
+  }
+
+  @Post(':inspectionId/rooms/:roomId/cancel-finalize')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Cancel room finalization and reset to OPEN status' })
+  @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
+  @ApiParam({ name: 'roomId', description: 'Room ID' })
+  @ApiNoContentResponse({ description: 'Room reset to OPEN' })
+  @ApiNotFoundResponse({ description: 'Inspection or room not found' })
+  async cancelRoomFinalize(
+    @Param('inspectionId') inspectionId: string,
+    @Param('roomId') roomId: string,
+  ): Promise<void> {
+    const command = new CancelRoomFinalizeCommand(inspectionId, roomId);
+    await this.commandBus.execute(command);
+  }
+
+  @Post(':inspectionId/rooms/:roomId/apply-elements')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Apply reviewed element actions (create/update/delete) and complete room finalization' })
+  @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
+  @ApiParam({ name: 'roomId', description: 'Room ID' })
+  @ApiOkResponse({ type: ApplyRoomElementsResponseDto })
+  @ApiNotFoundResponse({ description: 'Inspection or room not found' })
+  async applyRoomElements(
+    @Param('inspectionId') inspectionId: string,
+    @Param('roomId') roomId: string,
+    @Body() dto: ApplyRoomElementsDto,
+  ): Promise<ApplyRoomElementsResponseDto> {
+    const command = new ApplyRoomElementsCommand(
+      inspectionId,
+      roomId,
+      dto.elements,
+      dto.consolidationText,
+    );
+    const result: ApplyRoomElementsResult = await this.commandBus.execute(command);
+    return result;
   }
 
   @Post(':inspectionId/rooms/:roomId/freeze')

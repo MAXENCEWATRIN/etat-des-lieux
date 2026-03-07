@@ -1,6 +1,0 @@
-export enum PointCategory {
-  DEGRADATION = 'DEGRADATION',
-  EQUIPMENT = 'EQUIPMENT',
-  CLEANLINESS = 'CLEANLINESS',
-  OTHER = 'OTHER',
-}

@@ -1,3 +1,5 @@
+import type { RoomElement } from './element.types';
+
 export type RoomStatus = 'OPEN' | 'AI_PROCESSING' | 'REVIEWED' | 'FROZEN';
 
 export interface RoomDetailResponse {
@@ -14,8 +16,7 @@ export interface RoomDetailResponse {
     capturedAt: string;
   }>;
   audioSegments: AudioSegment[];
-  currentAttentionPoints: RoomAttentionPoint[];
-  historicalAttentionPoints: HistoricalInspectionPoints[];
+  elements: RoomElement[];
 }
 
 export interface AudioSegment {
@@ -26,24 +27,6 @@ export interface AudioSegment {
   createdAt: string;
 }
 
-export interface RoomAttentionPoint {
-  id: string;
-  category: string;
-  currentDescription: string;
-  currentStatus: string;
-  isClosed: boolean;
-  roomName: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface HistoricalInspectionPoints {
-  inspectionId: string;
-  inspectionDate: string | null;
-  inspectionType: string;
-  points: RoomAttentionPoint[];
-}
-
 export interface AudioSegmentResponse {
   id: string;
   rawTranscription: string;
@@ -51,14 +34,49 @@ export interface AudioSegmentResponse {
   orderIndex: number;
 }
 
+export interface ElementCandidate {
+  tempId: string;
+  roomName: string;
+  natureCode: string;
+  typeCode: string;
+  condition: string;
+  description: string;
+}
+
+export interface ExistingElementSummary {
+  id: string;
+  natureCode: string;
+  natureLabel: string;
+  typeCode: string;
+  typeLabel: string;
+  condition: string;
+  description: string;
+}
+
 export interface FinalizeRoomResponse {
   consolidationText: string;
-  attentionPoints: Array<{
-    id: string;
-    category: string;
-    description: string;
-    status: string;
-  }>;
+  candidates: ElementCandidate[];
+  existingElements: ExistingElementSummary[];
+}
+
+export interface ApplyElementAction {
+  action: 'create' | 'update' | 'delete';
+  elementId?: string;
+  natureCode?: string;
+  typeCode?: string;
+  condition?: string;
+  description?: string;
+}
+
+export interface ApplyRoomElementsPayload {
+  elements: ApplyElementAction[];
+  consolidationText: string;
+}
+
+export interface ApplyRoomElementsResponse {
+  createdCount: number;
+  updatedCount: number;
+  deletedCount: number;
 }
 
 export interface FreezeRoomResponse {

@@ -1,12 +1,11 @@
 import { AggregateRoot, ValidationException } from '@inventory-poc/ddd-building-blocks';
-import { InspectionStatus, InspectionType, PointStatus } from '@inventory-poc/shared-kernel';
+import { InspectionStatus, InspectionType } from '@inventory-poc/shared-kernel';
 import { InspectionId, PropertyId, RoomId, Photo360Id } from '../identifiers';
-import { Room, AttentionPoint } from '../entities';
-import { VoiceNote, Photo360Metadata, RoomStatus } from '../value-objects';
+import { Room } from '../entities';
+import { Photo360Metadata, RoomStatus } from '../value-objects';
 import {
   InspectionCreatedEvent,
   InspectionCompletedEvent,
-  PointReviewedEvent,
   RoomAddedEvent,
   RoomFinalizedEvent,
   RoomFrozenEvent,
@@ -210,9 +209,9 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
       throw new ValidationException('Room not found');
     }
 
-    if (room.status !== RoomStatus.OPEN) {
+    if (room.status !== RoomStatus.OPEN && room.status !== RoomStatus.AI_PROCESSING) {
       throw new ValidationException(
-        'Cannot finalize room: expected status OPEN, got ' + room.status,
+        'Cannot finalize room: expected status OPEN or AI_PROCESSING, got ' + room.status,
       );
     }
 
@@ -276,28 +275,6 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
 
     room.addPhoto360(photoId, metadata);
     this._updatedAt = new Date();
-  }
-
-  reviewAttentionPoint(
-    attentionPoint: AttentionPoint,
-    voiceNote: VoiceNote,
-    newStatus: PointStatus,
-    photos360Ids: Photo360Id[] = [],
-  ): void {
-    this.ensureInProgress();
-
-    const review = attentionPoint.review(this.id.value, voiceNote, newStatus, photos360Ids);
-    this._updatedAt = new Date();
-
-    this.addDomainEvent(
-      new PointReviewedEvent(
-        this.id,
-        attentionPoint.id,
-        review.id,
-        review.statusBefore,
-        review.statusAfter,
-      ),
-    );
   }
 
   complete(): void {
@@ -372,12 +349,6 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
   private ensureEditable(): void {
     if (this._status !== InspectionStatus.IN_PROGRESS) {
       throw new InvalidInspectionStateException(this._status, 'edit inspection');
-    }
-  }
-
-  private ensureInProgress(): void {
-    if (this._status !== InspectionStatus.IN_PROGRESS) {
-      throw new InvalidInspectionStateException(this._status, 'review attention point');
     }
   }
 }

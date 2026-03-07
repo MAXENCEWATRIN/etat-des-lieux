@@ -5,19 +5,21 @@ import {
   InspectionWithHistoryDto,
   RoomDto,
   Photo360Dto,
-  AttentionPointDto,
-  PointReviewDto,
+  ElementInspectionDto,
 } from '../../dtos';
 import {
   IInspectionRepository,
   INSPECTION_REPOSITORY,
-  IAttentionPointRepository,
-  ATTENTION_POINT_REPOSITORY,
+  IElementRepository,
+  ELEMENT_REPOSITORY,
+  IElementReferenceRepository,
+  ELEMENT_REFERENCE_REPOSITORY,
 } from '../../../domain/repositories';
 import { InspectionId } from '../../../domain/identifiers';
 import { InspectionNotFoundException } from '../../../domain/exceptions';
 import { Room } from '../../../domain/entities';
 import { Photo360Metadata } from '../../../domain/value-objects';
+import { Element } from '../../../domain/entities';
 
 @QueryHandler(GetInspectionWithHistoryQuery)
 export class GetInspectionWithHistoryHandler
@@ -26,8 +28,10 @@ export class GetInspectionWithHistoryHandler
   constructor(
     @Inject(INSPECTION_REPOSITORY)
     private readonly inspectionRepository: IInspectionRepository,
-    @Inject(ATTENTION_POINT_REPOSITORY)
-    private readonly attentionPointRepository: IAttentionPointRepository,
+    @Inject(ELEMENT_REPOSITORY)
+    private readonly elementRepository: IElementRepository,
+    @Inject(ELEMENT_REFERENCE_REPOSITORY)
+    private readonly elementReferenceRepository: IElementReferenceRepository,
   ) {}
 
   async execute(query: GetInspectionWithHistoryQuery): Promise<InspectionWithHistoryDto> {
@@ -38,19 +42,22 @@ export class GetInspectionWithHistoryHandler
       throw new InspectionNotFoundException(query.inspectionId);
     }
 
-    // Get attention points for this property
-    const attentionPoints = await this.attentionPointRepository.findByPropertyId(
-      inspection.propertyId,
-    );
+    // Get elements for this inspection
+    const elements = await this.elementRepository.findByInspectionId(inspectionId.value);
+
+    // Load reference data for enrichment
+    const natures = await this.elementReferenceRepository.findAllNatures();
+    const typesGrouped = await this.elementReferenceRepository.findAllTypesGroupedByNature();
+    const natureMap = new Map(natures.map((n) => [n.id, n]));
 
     // Map rooms
     const rooms: RoomDto[] = Array.from(inspection.rooms.values()).map((room) =>
       this.mapRoom(room),
     );
 
-    // Map attention points
-    const attentionPointDtos: AttentionPointDto[] = attentionPoints.map((point) =>
-      this.mapAttentionPoint(point),
+    // Map elements
+    const elementDtos: ElementInspectionDto[] = elements.map((element) =>
+      this.mapElement(element, natureMap, typesGrouped),
     );
 
     return {
@@ -63,7 +70,7 @@ export class GetInspectionWithHistoryHandler
       tenantId: inspection.tenantId,
       pdfUrl: inspection.pdfUrl,
       rooms: rooms.sort((a, b) => a.orderIndex - b.orderIndex),
-      attentionPoints: attentionPointDtos,
+      elements: elementDtos,
       createdAt: inspection.createdAt,
       updatedAt: inspection.updatedAt,
     };
@@ -78,6 +85,7 @@ export class GetInspectionWithHistoryHandler
       id: room.id.value,
       name: room.name,
       orderIndex: room.orderIndex,
+      status: room.status,
       photos360: photos,
       createdAt: room.createdAt,
     };
@@ -92,26 +100,27 @@ export class GetInspectionWithHistoryHandler
     };
   }
 
-  private mapAttentionPoint(point: import('../../../domain/entities').AttentionPoint): AttentionPointDto {
-    const reviews: PointReviewDto[] = point.reviews.map((review) => ({
-      id: review.id.value,
-      transcription: review.voiceNote.displayTranscription,
-      statusBefore: review.statusBefore,
-      statusAfter: review.statusAfter,
-      photos360Ids: review.photos360Ids.map((id) => id.value),
-      createdAt: review.createdAt,
-    }));
+  private mapElement(
+    element: Element,
+    natureMap: Map<string, { id: string; code: string; label: string; displayOrder: number }>,
+    typesGrouped: Map<string, Array<{ id: string; natureId: string; code: string; label: string; displayOrder: number }>>,
+  ): ElementInspectionDto {
+    const nature = natureMap.get(element.natureId);
+    const typesForNature = typesGrouped.get(element.natureId) ?? [];
+    const type = typesForNature.find((t) => t.id === element.typeId);
 
     return {
-      id: point.id.value,
-      roomName: point.roomName,
-      category: point.category,
-      currentStatus: point.currentStatus,
-      currentDescription: point.currentDescription,
-      isClosed: point.isClosed,
-      reviews,
-      createdAt: point.createdAt,
-      updatedAt: point.updatedAt,
+      id: element.id.value,
+      inspectionId: element.inspectionId,
+      roomId: element.roomId,
+      natureCode: nature?.code ?? '',
+      natureLabel: nature?.label ?? '',
+      typeCode: type?.code ?? '',
+      typeLabel: type?.label ?? '',
+      condition: element.condition,
+      description: element.description,
+      createdAt: element.createdAt,
+      updatedAt: element.updatedAt,
     };
   }
 }

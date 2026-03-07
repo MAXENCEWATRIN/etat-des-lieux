@@ -9,21 +9,6 @@ export enum InspectionStatus {
   SIGNED = 'SIGNED',
 }
 
-export enum PointStatus {
-  OPEN = 'OPEN',
-  STABLE = 'STABLE',
-  IMPROVED = 'IMPROVED',
-  WORSENED = 'WORSENED',
-  CLOSED = 'CLOSED',
-}
-
-export enum PointCategory {
-  DEGRADATION = 'DEGRADATION',
-  EQUIPMENT = 'EQUIPMENT',
-  CLEANLINESS = 'CLEANLINESS',
-  OTHER = 'OTHER',
-}
-
 export enum RoomType {
   KITCHEN = 'KITCHEN',
   LIVING_ROOM = 'LIVING_ROOM',
@@ -36,3 +21,11 @@ export enum RoomType {
   BATHROOM_WITH_TOILET = 'BATHROOM_WITH_TOILET',
   BALCONY_TERRACE = 'BALCONY_TERRACE',
 }
+
+export const ElementConditionLabels: Record<string, string> = {
+  BON: 'Bon etat',
+  USAGE: 'Usure normale',
+  DEGRADE: 'Degrade',
+  HORS_SERVICE: 'Hors service',
+  NON_VERIFIE: 'Non verifie',
+};

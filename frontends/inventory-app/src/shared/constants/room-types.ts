@@ -27,7 +27,7 @@ export const ROOM_TYPE_CONFIGS: RoomTypeConfig[] = [
   { key: RoomType.OFFICE, label: 'Bureau', Icon: MdLaptop },
   { key: RoomType.BATHROOM, label: 'Salle de bain', Icon: MdBathtub },
   { key: RoomType.SHOWER_ROOM, label: 'Salle de douche', Icon: MdShower },
-  { key: RoomType.TOILET, label: 'Toilettes', Icon: MdWc },
+  { key: RoomType.TOILET, label: 'WC', Icon: MdWc },
   { key: RoomType.BATHROOM_WITH_TOILET, label: 'Salle de bain avec WC', Icon: MdBathroom },
   { key: RoomType.BALCONY_TERRACE, label: 'Balcon / Terrasse', Icon: MdBalcony },
 ];

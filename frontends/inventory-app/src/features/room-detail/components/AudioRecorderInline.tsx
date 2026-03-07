@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Mic, Pause, Play, Square, Loader2 } from 'lucide-react';
 import { Button } from '@shared/components/ui';
-import { AudioWaveform } from '@features/attention-points/components/AudioWaveform';
-import { useAudioRecorder, getFileExtension } from '@features/attention-points/hooks/useAudioRecorder';
+import { AudioWaveform } from '@features/audio/components/AudioWaveform';
+import { useAudioRecorder, getFileExtension } from '@features/audio/hooks/useAudioRecorder';
 import { useCreateAudioSegment } from '../hooks/useRoomDetail';
 import { toast } from '@shared/components/ui/Toast';
 import { getErrorMessage } from '@core/api/client';
@@ -12,6 +12,7 @@ interface AudioRecorderInlineProps {
   roomId: string;
   roomName: string;
   onSegmentCreated?: () => void;
+  disabled?: boolean;
 }
 
 function formatDuration(seconds: number): string {
@@ -25,6 +26,7 @@ export function AudioRecorderInline({
   roomId,
   roomName,
   onSegmentCreated,
+  disabled = false,
 }: AudioRecorderInlineProps) {
   const recorder = useAudioRecorder();
   const createSegment = useCreateAudioSegment();
@@ -89,6 +91,7 @@ export function AudioRecorderInline({
           variant="outline"
           className="w-full sm:w-auto gap-2"
           onClick={recorder.start}
+          disabled={disabled}
         >
           <Mic className="h-4 w-4" />
           Enregistrer un audio

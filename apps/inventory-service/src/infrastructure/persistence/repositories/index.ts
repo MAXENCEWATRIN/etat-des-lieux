@@ -1,4 +1,5 @@
 export { DrizzlePropertyRepository } from './property.repository';
 export { DrizzleInspectionRepository } from './inspection.repository';
-export { DrizzleAttentionPointRepository } from './attention-point.repository';
+export { DrizzleElementRepository } from './element.repository';
+export { DrizzleElementReferenceRepository } from './element-reference.repository';
 export { RepositoriesModule } from './repositories.module';

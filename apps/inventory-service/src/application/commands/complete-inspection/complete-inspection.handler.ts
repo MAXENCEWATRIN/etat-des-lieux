@@ -4,12 +4,15 @@ import { CompleteInspectionCommand } from './complete-inspection.command';
 import {
   IInspectionRepository,
   INSPECTION_REPOSITORY,
-  IAttentionPointRepository,
-  ATTENTION_POINT_REPOSITORY,
+  IElementRepository,
+  ELEMENT_REPOSITORY,
+  IElementReferenceRepository,
+  ELEMENT_REFERENCE_REPOSITORY,
 } from '../../../domain/repositories';
 import { InventoryInspection } from '../../../domain/aggregates';
 import { InspectionId } from '../../../domain/identifiers';
 import { InspectionNotFoundException } from '../../../domain/exceptions';
+import { Element } from '../../../domain/entities';
 import {
   ITextReformulationService,
   TEXT_REFORMULATION_SERVICE,
@@ -24,8 +27,10 @@ export class CompleteInspectionHandler
   constructor(
     @Inject(INSPECTION_REPOSITORY)
     private readonly inspectionRepository: IInspectionRepository,
-    @Inject(ATTENTION_POINT_REPOSITORY)
-    private readonly attentionPointRepository: IAttentionPointRepository,
+    @Inject(ELEMENT_REPOSITORY)
+    private readonly elementRepository: IElementRepository,
+    @Inject(ELEMENT_REFERENCE_REPOSITORY)
+    private readonly elementReferenceRepository: IElementReferenceRepository,
     @Inject(TEXT_REFORMULATION_SERVICE)
     private readonly textReformulationService: ITextReformulationService,
     private readonly eventBus: EventBus,
@@ -76,13 +81,14 @@ export class CompleteInspectionHandler
       (a, b) => a.orderIndex - b.orderIndex,
     );
 
-    // Load all attention points for this inspection via property
-    const allAttentionPoints = await this.attentionPointRepository.findByPropertyId(
-      inspection.propertyId,
-    );
-    const inspectionPoints = allAttentionPoints.filter(
-      (p) => p.inspectionId === inspectionId.value,
-    );
+    // Load all elements for this inspection
+    const allElements = await this.elementRepository.findByInspectionId(inspectionId.value);
+
+    // Load reference data for nature/type labels
+    const natures = await this.elementReferenceRepository.findAllNatures();
+    const typesGrouped = await this.elementReferenceRepository.findAllTypesGroupedByNature();
+
+    const natureMap = new Map(natures.map((n) => [n.id, n]));
 
     const lines: string[] = [
       `Inspection type: ${inspection.type}`,
@@ -99,13 +105,20 @@ export class CompleteInspectionHandler
         lines.push('No description available.');
       }
 
-      const roomPoints = inspectionPoints.filter((p) => p.roomName === room.name);
-      if (roomPoints.length > 0) {
-        lines.push(`Attention points (${roomPoints.length}):`);
-        for (const point of roomPoints) {
-          lines.push(
-            `- [${point.category}] ${point.currentDescription} (status: ${point.currentStatus})`,
-          );
+      const roomElements = allElements.filter((e) => e.roomId === room.id.value);
+
+      if (roomElements.length > 0) {
+        // Group elements by nature
+        const elementsByNature = this.groupElementsByNature(roomElements, natureMap);
+
+        for (const [natureLabel, elements] of elementsByNature.entries()) {
+          lines.push(`  [${natureLabel}]`);
+          for (const element of elements) {
+            const typesForNature = typesGrouped.get(element.natureId) ?? [];
+            const type = typesForNature.find((t) => t.id === element.typeId);
+            const typeLabel = type?.label ?? element.typeId;
+            lines.push(`  - ${typeLabel} : ${element.condition} - ${element.description}`);
+          }
         }
       }
 
@@ -113,5 +126,22 @@ export class CompleteInspectionHandler
     }
 
     return lines.join('\n');
+  }
+
+  private groupElementsByNature(
+    elements: Element[],
+    natureMap: Map<string, { id: string; code: string; label: string; displayOrder: number }>,
+  ): Map<string, Element[]> {
+    const grouped = new Map<string, Element[]>();
+
+    for (const element of elements) {
+      const nature = natureMap.get(element.natureId);
+      const natureLabel = nature?.label ?? element.natureId;
+      const existing = grouped.get(natureLabel) ?? [];
+      existing.push(element);
+      grouped.set(natureLabel, existing);
+    }
+
+    return grouped;
   }
 }

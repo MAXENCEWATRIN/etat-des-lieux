@@ -9,8 +9,8 @@ import {
   Button,
 } from '@shared/components/ui';
 import { toast } from '@shared/components/ui/Toast';
-import { AudioWaveform } from '@features/attention-points/components/AudioWaveform';
-import { useAudioRecorder, getFileExtension } from '@features/attention-points/hooks/useAudioRecorder';
+import { AudioWaveform } from '@features/audio/components/AudioWaveform';
+import { useAudioRecorder, getFileExtension } from '@features/audio/hooks/useAudioRecorder';
 import { useCreateRoomDescription } from '../hooks/useRoomDescriptionMutations';
 import { getErrorMessage } from '@core/api/client';
 import type { Room } from '@shared/types/inspection.types';

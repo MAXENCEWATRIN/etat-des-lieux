@@ -1,16 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ILlmAgentService, AgentContext, AgentResult, AgentToolCall } from './llm-agent.interface';
+import { ILlmAgentService, AgentContext, AgentResult, AgentToolCall, ElementCandidate } from './llm-agent.interface';
 import { AGENT_TOOLS, ROOM_CONSOLIDATION_TOOLS, OpenAIToolDefinition } from './llm-agent-tool-definitions';
 import { buildAgentSystemPrompt, buildRoomConsolidationSystemPrompt } from './llm-agent.prompt';
 import {
   RoomToolExecutor,
-  AttentionPointToolExecutor,
   RoomDescriptionToolExecutor,
+  ElementToolExecutor,
 } from './tool-executors';
-import { PointCategory } from '@inventory-poc/shared-kernel';
+import { ElementCondition } from '../../../domain/value-objects';
 
-const VALID_CATEGORIES = Object.values(PointCategory);
+const VALID_CONDITIONS = Object.values(ElementCondition);
 
 interface OpenAIMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -53,8 +53,8 @@ export class OpenAILlmAgentService implements ILlmAgentService {
   constructor(
     private readonly configService: ConfigService,
     private readonly roomToolExecutor: RoomToolExecutor,
-    private readonly attentionPointToolExecutor: AttentionPointToolExecutor,
     private readonly roomDescriptionToolExecutor: RoomDescriptionToolExecutor,
+    private readonly elementToolExecutor: ElementToolExecutor,
   ) {
     const apiKey = this.configService.get<string>('OPENAI_API_KEY');
     if (!apiKey) {
@@ -75,6 +75,128 @@ export class OpenAILlmAgentService implements ILlmAgentService {
     return this.runAgentLoop(rawText, systemPrompt, ROOM_CONSOLIDATION_TOOLS, context);
   }
 
+  async consolidateRoomDryRun(rawText: string, context: AgentContext): Promise<AgentResult> {
+    const systemPrompt = buildRoomConsolidationSystemPrompt(context);
+    return this.runAgentLoopDryRun(rawText, systemPrompt, ROOM_CONSOLIDATION_TOOLS, context);
+  }
+
+  private async runAgentLoopDryRun(
+    rawText: string,
+    systemPrompt: string,
+    tools: OpenAIToolDefinition[],
+    context: AgentContext,
+  ): Promise<AgentResult> {
+    const messages: OpenAIMessage[] = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: rawText },
+    ];
+    const allToolCalls: AgentToolCall[] = [];
+    const elementCandidates: ElementCandidate[] = [];
+    let candidateCounter = 0;
+
+    for (let i = 0; i < this.maxIterations; i++) {
+      // Force tool usage on the first iteration so the LLM always attempts element extraction
+      const toolChoice = i === 0 ? 'required' as const : 'auto' as const;
+      this.logger.debug(`Agent dry-run iteration ${i + 1}/${this.maxIterations} (tool_choice=${toolChoice})`);
+
+      const response = await this.callOpenAI(messages, tools, toolChoice);
+      const choice = response.choices[0];
+
+      this.logger.debug(
+        `Agent dry-run response: finish_reason=${choice.finish_reason}, ` +
+          `tool_calls=${choice.message.tool_calls?.length ?? 0}, ` +
+          `content_length=${choice.message.content?.length ?? 0}`,
+      );
+
+      if (choice.message.tool_calls?.length) {
+        messages.push({
+          role: 'assistant',
+          content: choice.message.content,
+          tool_calls: choice.message.tool_calls,
+        });
+
+        for (const toolCall of choice.message.tool_calls) {
+          const parsedArgs = this.parseToolArguments(toolCall.function.arguments);
+
+          if (toolCall.function.name === 'create_element') {
+            // Dry-run: capture as candidate, do NOT persist
+            candidateCounter++;
+            const tempId = `candidate-${candidateCounter}`;
+            const roomName = typeof parsedArgs.roomName === 'string' ? parsedArgs.roomName : context.roomName ?? '';
+            const natureCode = typeof parsedArgs.natureCode === 'string' ? parsedArgs.natureCode : 'AUTRE';
+            const typeCode = typeof parsedArgs.typeCode === 'string' && parsedArgs.typeCode.trim()
+              ? parsedArgs.typeCode
+              : 'NON_CLASSE';
+            const condition = typeof parsedArgs.condition === 'string' ? parsedArgs.condition : 'NON_VERIFIE';
+            const description = typeof parsedArgs.description === 'string' ? parsedArgs.description : '';
+
+            const candidate: ElementCandidate = {
+              tempId,
+              roomName,
+              natureCode,
+              typeCode,
+              condition,
+              description,
+            };
+            elementCandidates.push(candidate);
+
+            // Return a fake success to the LLM so it continues
+            const fakeResult = {
+              elementId: tempId,
+              roomName,
+              natureCode,
+              typeCode,
+              condition,
+              description,
+            };
+
+            allToolCalls.push({
+              toolName: toolCall.function.name,
+              arguments: parsedArgs,
+              result: fakeResult,
+            });
+
+            messages.push({
+              role: 'tool',
+              tool_call_id: toolCall.id,
+              content: JSON.stringify(fakeResult),
+            });
+
+            this.logger.debug(`Dry-run captured candidate: ${tempId} [${natureCode}/${typeCode}]`);
+          } else {
+            // Non-element tools: execute normally (shouldn't happen in consolidation mode)
+            const result = await this.executeToolCall(toolCall.function.name, parsedArgs, context);
+            allToolCalls.push({ toolName: toolCall.function.name, arguments: parsedArgs, result });
+            messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
+          }
+        }
+      } else {
+        const reformulatedText = choice.message.content?.trim() ?? rawText;
+
+        this.logger.log(
+          `Agent dry-run completed in ${i + 1} iteration(s), ${elementCandidates.length} candidate(s), ` +
+            `${response.usage?.total_tokens ?? 0} tokens`,
+        );
+
+        return {
+          reformulatedText,
+          toolCalls: allToolCalls,
+          elementCandidates,
+          provider: `openai/${this.model}`,
+          tokensUsed: response.usage?.total_tokens,
+        };
+      }
+    }
+
+    this.logger.warn(`Max agent iterations (${this.maxIterations}) reached in dry-run`);
+    return {
+      reformulatedText: rawText,
+      toolCalls: allToolCalls,
+      elementCandidates,
+      provider: `openai/${this.model}`,
+    };
+  }
+
   private async runAgentLoop(
     rawText: string,
     systemPrompt: string,
@@ -93,7 +215,7 @@ export class OpenAILlmAgentService implements ILlmAgentService {
       const response = await this.callOpenAI(messages, tools);
       const choice = response.choices[0];
 
-      if (choice.finish_reason === 'tool_calls' && choice.message.tool_calls?.length) {
+      if (choice.message.tool_calls?.length) {
         messages.push({
           role: 'assistant',
           content: choice.message.content,
@@ -150,6 +272,7 @@ export class OpenAILlmAgentService implements ILlmAgentService {
   private async callOpenAI(
     messages: OpenAIMessage[],
     tools: OpenAIToolDefinition[],
+    toolChoice: 'auto' | 'required' = 'auto',
   ): Promise<OpenAIResponse> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -165,7 +288,7 @@ export class OpenAILlmAgentService implements ILlmAgentService {
           model: this.model,
           messages,
           tools,
-          tool_choice: 'auto',
+          tool_choice: toolChoice,
           temperature: 0.2,
           max_tokens: 2048,
         }),
@@ -221,21 +344,34 @@ export class OpenAILlmAgentService implements ILlmAgentService {
           );
         }
 
-        case 'create_attention_point': {
+        case 'create_element': {
           const roomName = this.validateStringArg(args, 'roomName', toolName);
+          const natureCode = this.validateStringArg(args, 'natureCode', toolName);
           const description = this.validateStringArg(args, 'description', toolName);
-          const rawCategory = this.validateStringArg(args, 'category', toolName);
-          if (!VALID_CATEGORIES.includes(rawCategory as PointCategory)) {
+          const rawCondition = this.validateStringArg(args, 'condition', toolName);
+          const typeCode = typeof args.typeCode === 'string' && args.typeCode.trim()
+            ? args.typeCode
+            : undefined;
+
+          if (!VALID_CONDITIONS.includes(rawCondition as ElementCondition)) {
             return {
-              error: `Invalid category: ${rawCategory}. Valid values: ${VALID_CATEGORIES.join(', ')}`,
+              error: `Invalid condition: ${rawCondition}. Valid values: ${VALID_CONDITIONS.join(', ')}`,
             };
           }
-          return await this.attentionPointToolExecutor.createAttentionPoint(
-            context.propertyId,
+
+          const elementContext = {
+            inspectionId: context.inspectionId,
+            roomId: context.roomId ?? '',
+            rooms: context.existingRooms,
+          };
+
+          return await this.elementToolExecutor.createElement(
             roomName,
-            rawCategory as PointCategory,
+            natureCode,
+            rawCondition as ElementCondition,
             description,
-            context.inspectionId,
+            elementContext,
+            typeCode,
           );
         }
 

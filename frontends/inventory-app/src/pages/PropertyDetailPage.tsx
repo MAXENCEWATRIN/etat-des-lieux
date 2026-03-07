@@ -5,21 +5,17 @@ import { Badge } from '@shared/components/ui/Badge';
 import { toast } from '@shared/components/ui/Toast';
 import { useProperty, useDeleteProperty } from '@features/properties';
 import { useInspections } from '@features/inspections';
-import { useAttentionPoints } from '@features/attention-points';
 import { InspectionList } from '@features/inspections';
-import { AttentionPointCard } from '@features/attention-points';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { getErrorMessage } from '@core/api/client';
-import { ROOM_TYPE_MAP } from '@shared/constants/room-types';
-import { RoomType } from '@shared/types/enums';
+import { ROOM_TYPE_CONFIGS } from '@shared/constants/room-types';
 
 export function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: property, isLoading, error } = useProperty(id!);
   const { data: inspections } = useInspections(id!);
-  const { data: attentionPoints } = useAttentionPoints(id!);
   const deleteProperty = useDeleteProperty();
 
   const handleDelete = async () => {
@@ -135,13 +131,13 @@ export function PropertyDetailPage() {
           <CardContent>
             <div className="flex flex-wrap gap-3">
               {property.roomConfigs.map((config) => {
-                const roomType = ROOM_TYPE_MAP[config.type as RoomType];
-                if (!roomType) return null;
-                const { Icon, label } = roomType;
+                const roomType = ROOM_TYPE_CONFIGS.find(
+                  (r) => r.label === config.type || r.key === config.type
+                );
                 return (
                   <div key={config.type} className="flex items-center gap-1.5 text-sm">
-                    <Icon className="h-4 w-4 text-primary" />
-                    <span>{label}</span>
+                    {roomType?.Icon && <roomType.Icon className="h-4 w-4 text-primary" />}
+                    <span>{roomType?.label ?? config.type}</span>
                     {config.count > 1 && (
                       <Badge variant="secondary" className="text-xs px-1.5 py-0">
                         x{config.count}
@@ -171,22 +167,6 @@ export function PropertyDetailPage() {
           <EmptyState
             title="Aucun etat des lieux"
             description="Creez votre premier etat des lieux pour ce bien."
-          />
-        )}
-      </div>
-
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Points d'attention</h2>
-        {attentionPoints && attentionPoints.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {attentionPoints.map((point) => (
-              <AttentionPointCard key={point.id} point={point} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            title="Aucun point d'attention"
-            description="Les points d'attention seront crees lors des inspections."
           />
         )}
       </div>

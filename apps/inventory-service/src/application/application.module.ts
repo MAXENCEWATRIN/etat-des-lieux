@@ -5,7 +5,6 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { CreateInspectionHandler } from './commands/create-inspection';
 import { AddRoomHandler } from './commands/add-room';
 import { UploadPhoto360Handler } from './commands/upload-photo-360';
-import { ReviewAttentionPointHandler } from './commands/review-attention-point';
 import { CompleteInspectionHandler } from './commands/complete-inspection';
 import { GenerateInspectionPdfHandler } from './commands/generate-inspection-pdf';
 import { CreateRoomDescriptionHandler } from './commands/create-room-description';
@@ -13,23 +12,29 @@ import { UpdateRoomDescriptionHandler } from './commands/update-room-description
 import { DeleteRoomDescriptionHandler } from './commands/delete-room-description';
 import { FinalizeRoomHandler } from './commands/finalize-room';
 import { FreezeRoomHandler } from './commands/freeze-room';
+import { CreateElementHandler } from './commands/create-element';
+import { UpdateElementHandler } from './commands/update-element';
+import { DeleteElementHandler } from './commands/delete-element';
+import { UploadElementPhotoHandler } from './commands/upload-element-photo';
+import { ApplyRoomElementsHandler } from './commands/apply-room-elements';
+import { CancelRoomFinalizeHandler } from './commands/cancel-room-finalize';
 
 // Query Handlers
 import { GetInspectionWithHistoryHandler } from './queries/get-inspection-with-history';
 import { GetPropertyInspectionsHandler } from './queries/get-property-inspections';
-import { GetAttentionPointHistoryHandler } from './queries/get-attention-point-history';
 import {
   GetRoomDescriptionsByInspectionHandler,
   GetRoomDescriptionsByPropertyHandler,
 } from './queries/get-room-descriptions';
 import { GetRoomDetailHandler } from './queries/get-room-detail';
 import { GetInspectionReportHandler } from './queries/get-inspection-report';
+import { GetElementsByRoomHandler } from './queries/get-elements-by-room';
+import { GetElementReferencesHandler } from './queries/get-element-references';
 
 const CommandHandlers = [
   CreateInspectionHandler,
   AddRoomHandler,
   UploadPhoto360Handler,
-  ReviewAttentionPointHandler,
   CompleteInspectionHandler,
   GenerateInspectionPdfHandler,
   CreateRoomDescriptionHandler,
@@ -37,16 +42,23 @@ const CommandHandlers = [
   DeleteRoomDescriptionHandler,
   FinalizeRoomHandler,
   FreezeRoomHandler,
+  CreateElementHandler,
+  UpdateElementHandler,
+  DeleteElementHandler,
+  UploadElementPhotoHandler,
+  ApplyRoomElementsHandler,
+  CancelRoomFinalizeHandler,
 ];
 
 const QueryHandlers = [
   GetInspectionWithHistoryHandler,
   GetPropertyInspectionsHandler,
-  GetAttentionPointHistoryHandler,
   GetRoomDescriptionsByInspectionHandler,
   GetRoomDescriptionsByPropertyHandler,
   GetRoomDetailHandler,
   GetInspectionReportHandler,
+  GetElementsByRoomHandler,
+  GetElementReferencesHandler,
 ];
 
 @Module({

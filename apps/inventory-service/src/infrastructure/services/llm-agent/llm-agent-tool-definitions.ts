@@ -38,40 +38,40 @@ export const AGENT_TOOLS: OpenAIToolDefinition[] = [
     },
   },
   {
-    type: 'function',
+    type: 'function' as const,
     function: {
-      name: 'create_attention_point',
+      name: 'create_element',
       description:
-        "Cree un point d'attention (probleme, degradation, anomalie) dans une piece. " +
-        "Utilise ce tool quand le texte mentionne un probleme, une degradation, un equipement defectueux, " +
-        "une salissure notable ou toute autre anomalie necessitant un suivi. " +
-        "Ne pas utiliser pour des observations positives ou neutres (utiliser create_room_description a la place).",
+        "Cree un element constate dans la piece. Un element est un composant physique " +
+        "(porte, mur, prise, fenetre, etc.) avec son etat observe. " +
+        "Utilise les codes nature et type fournis dans le contexte. " +
+        "TOUT composant physique mentionne doit generer un element, meme en bon etat.",
       parameters: {
         type: 'object',
         properties: {
           roomName: {
             type: 'string',
-            description: "Nom de la piece concernee par le point d'attention",
+            description: "Nom de la piece ou l'element est constate",
           },
-          category: {
+          natureCode: {
             type: 'string',
-            enum: ['DEGRADATION', 'EQUIPMENT', 'CLEANLINESS', 'OTHER'],
-            description:
-              "Categorie du point d'attention: " +
-              "DEGRADATION (deterioration physique: fissures, trous, peinture ecaillee, etc.), " +
-              "EQUIPMENT (equipement defectueux ou manquant: robinetterie, electromenager, etc.), " +
-              "CLEANLINESS (probleme de proprete: taches, moisissures, salet importantes), " +
-              "OTHER (tout autre probleme non categorisable)",
+            description: "Code de la nature de l'element (ex: PORTE, MUR, ELECTRICITE)",
+          },
+          typeCode: {
+            type: 'string',
+            description: "Code du type de l'element (ex: PORTE_ENTREE, INTERRUPTEUR). Optionnel.",
+          },
+          condition: {
+            type: 'string',
+            enum: ['BON', 'USAGE', 'DEGRADE', 'HORS_SERVICE', 'NON_VERIFIE'],
+            description: "Etat constate de l'element",
           },
           description: {
             type: 'string',
-            description:
-              "Description professionnelle et factuelle du probleme constate. " +
-              "Style concis et technique (ex: 'Fissure horizontale de 15 cm sur le mur nord', " +
-              "'Robinet du lavabo presentant une fuite au niveau du joint').",
+            description: "Description/observations sur l'etat de l'element",
           },
         },
-        required: ['roomName', 'category', 'description'],
+        required: ['roomName', 'natureCode', 'condition', 'description'],
         additionalProperties: false,
       },
     },
@@ -133,18 +133,18 @@ export const AGENT_TOOLS: OpenAIToolDefinition[] = [
 
 /**
  * Tools available in room consolidation mode (single room finalization).
- * Only create_attention_point is available — the agent must NOT create rooms or room descriptions.
+ * Only create_element is available — the agent must NOT create rooms or room descriptions.
  */
 export const ROOM_CONSOLIDATION_TOOLS: OpenAIToolDefinition[] = [
   {
-    type: 'function',
+    type: 'function' as const,
     function: {
-      name: 'create_attention_point',
+      name: 'create_element',
       description:
-        "Cree un point d'attention (probleme, degradation, anomalie) identifie dans la piece en cours d'analyse. " +
-        "Utilise ce tool pour chaque probleme, degradation, equipement defectueux, salissure notable ou " +
-        "anomalie necessitant un suivi detecte dans les transcriptions. " +
-        "N'utilise PAS ce tool pour des observations positives ou neutres.",
+        "Cree un element constate dans la piece en cours d'analyse. " +
+        "Utilise ce tool pour CHAQUE composant physique identifie dans les transcriptions, " +
+        "qu'il soit en bon etat, use, degrade ou hors service. " +
+        "Utilise les codes nature et type disponibles dans le contexte.",
       parameters: {
         type: 'object',
         properties: {
@@ -152,24 +152,25 @@ export const ROOM_CONSOLIDATION_TOOLS: OpenAIToolDefinition[] = [
             type: 'string',
             description: "Nom de la piece concernee (doit correspondre exactement au nom de la piece active)",
           },
-          category: {
+          natureCode: {
             type: 'string',
-            enum: ['DEGRADATION', 'EQUIPMENT', 'CLEANLINESS', 'OTHER'],
-            description:
-              "Categorie du point d'attention: " +
-              "DEGRADATION (deterioration physique: fissures, trous, peinture ecaillee, etc.), " +
-              "EQUIPMENT (equipement defectueux ou manquant: robinetterie, electromenager, etc.), " +
-              "CLEANLINESS (probleme de proprete: taches, moisissures, saletes importantes), " +
-              "OTHER (tout autre probleme non categorisable)",
+            description: "Code de la nature de l'element (ex: PORTE, MUR, ELECTRICITE). Voir liste dans le contexte.",
+          },
+          typeCode: {
+            type: 'string',
+            description: "Code du type de l'element au sein de la nature (optionnel). Voir liste dans le contexte.",
+          },
+          condition: {
+            type: 'string',
+            enum: ['BON', 'USAGE', 'DEGRADE', 'HORS_SERVICE', 'NON_VERIFIE'],
+            description: "Etat constate de l'element",
           },
           description: {
             type: 'string',
-            description:
-              "Description professionnelle et factuelle du probleme constate. " +
-              "Style concis et technique.",
+            description: "Description professionnelle et factuelle de l'etat de l'element.",
           },
         },
-        required: ['roomName', 'category', 'description'],
+        required: ['roomName', 'natureCode', 'condition', 'description'],
         additionalProperties: false,
       },
     },

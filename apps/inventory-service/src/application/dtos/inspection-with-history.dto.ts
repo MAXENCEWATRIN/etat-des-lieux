@@ -1,4 +1,4 @@
-import { InspectionStatus, InspectionType, PointStatus } from '@inventory-poc/shared-kernel';
+import { InspectionStatus, InspectionType } from '@inventory-poc/shared-kernel';
 
 export interface Photo360Dto {
   id: string;
@@ -11,27 +11,21 @@ export interface RoomDto {
   id: string;
   name: string;
   orderIndex: number;
+  status: string;
   photos360: Photo360Dto[];
   createdAt: Date;
 }
 
-export interface PointReviewDto {
+export interface ElementInspectionDto {
   id: string;
-  transcription: string;
-  statusBefore: PointStatus;
-  statusAfter: PointStatus;
-  photos360Ids: string[];
-  createdAt: Date;
-}
-
-export interface AttentionPointDto {
-  id: string;
-  roomName: string;
-  category: string;
-  currentStatus: PointStatus;
-  currentDescription: string;
-  isClosed: boolean;
-  reviews: PointReviewDto[];
+  inspectionId: string;
+  roomId: string;
+  natureCode: string;
+  natureLabel: string;
+  typeCode: string;
+  typeLabel: string;
+  condition: string;
+  description: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,7 +40,7 @@ export interface InspectionWithHistoryDto {
   tenantId: string | null;
   pdfUrl: string | null;
   rooms: RoomDto[];
-  attentionPoints: AttentionPointDto[];
+  elements: ElementInspectionDto[];
   createdAt: Date;
   updatedAt: Date;
 }

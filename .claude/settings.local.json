@@ -30,7 +30,11 @@
       "Bash(npm run dev)",
       "Bash(timeout:*)",
       "Bash(git push)",
-      "Bash(npx drizzle-kit push:*)"
+      "Bash(npx drizzle-kit push:*)",
+      "Bash(rm:*)",
+      "Bash(npm run:*)",
+      "Bash(xargs grep:*)",
+      "Bash(npx drizzle-kit:*)"
     ]
   }
 }

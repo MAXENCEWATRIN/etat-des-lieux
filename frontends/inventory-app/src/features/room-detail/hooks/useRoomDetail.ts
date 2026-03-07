@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { roomDetailApi } from '../api/room-detail.api';
 import { inspectionKeys } from '@features/inspections/hooks/useInspections';
+import type { ApplyRoomElementsPayload } from '@shared/types';
 
 export const roomDetailKeys = {
   all: ['room-detail'] as const,
@@ -45,6 +46,47 @@ export function useFinalizeRoom() {
   return useMutation({
     mutationFn: ({ inspectionId, roomId }: { inspectionId: string; roomId: string }) =>
       roomDetailApi.finalizeRoom(inspectionId, roomId),
+    onSuccess: (_, { inspectionId, roomId }) => {
+      queryClient.invalidateQueries({
+        queryKey: roomDetailKeys.detail(inspectionId, roomId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: inspectionKeys.detail(inspectionId),
+      });
+    },
+  });
+}
+
+export function useCancelRoomFinalize() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ inspectionId, roomId }: { inspectionId: string; roomId: string }) =>
+      roomDetailApi.cancelRoomFinalize(inspectionId, roomId),
+    onSuccess: (_, { inspectionId, roomId }) => {
+      queryClient.invalidateQueries({
+        queryKey: roomDetailKeys.detail(inspectionId, roomId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: inspectionKeys.detail(inspectionId),
+      });
+    },
+  });
+}
+
+export function useApplyRoomElements() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      inspectionId,
+      roomId,
+      payload,
+    }: {
+      inspectionId: string;
+      roomId: string;
+      payload: ApplyRoomElementsPayload;
+    }) => roomDetailApi.applyRoomElements(inspectionId, roomId, payload),
     onSuccess: (_, { inspectionId, roomId }) => {
       queryClient.invalidateQueries({
         queryKey: roomDetailKeys.detail(inspectionId, roomId),

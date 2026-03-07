@@ -112,6 +112,7 @@ export class Room extends Entity<RoomId> {
   }
 
   startAiProcessing(): void {
+    if (this._status === RoomStatus.AI_PROCESSING) return;
     if (this._status !== RoomStatus.OPEN) {
       throw new InvalidOperationException(
         `Cannot start AI processing: room is in '${this._status}' status, expected '${RoomStatus.OPEN}'`,

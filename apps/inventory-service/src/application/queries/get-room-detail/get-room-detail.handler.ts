@@ -6,13 +6,14 @@ import {
   INSPECTION_REPOSITORY,
   IRoomDescriptionRepository,
   ROOM_DESCRIPTION_REPOSITORY,
-  IAttentionPointRepository,
-  ATTENTION_POINT_REPOSITORY,
+  IElementRepository,
+  ELEMENT_REPOSITORY,
+  IElementReferenceRepository,
+  ELEMENT_REFERENCE_REPOSITORY,
 } from '../../../domain/repositories';
 import { InspectionId, RoomId } from '../../../domain/identifiers';
 import { InspectionNotFoundException } from '../../../domain/exceptions';
 import { RoomStatus } from '../../../domain/value-objects';
-import { InspectionStatus, PointCategory, PointStatus } from '@inventory-poc/shared-kernel';
 import { ValidationException } from '@inventory-poc/ddd-building-blocks';
 
 export interface AudioSegmentDto {
@@ -23,21 +24,18 @@ export interface AudioSegmentDto {
   createdAt: Date;
 }
 
-export interface AttentionPointSummaryDto {
+export interface ElementSummaryDto {
   id: string;
-  category: PointCategory;
-  currentDescription: string;
-  currentStatus: PointStatus;
-  isClosed: boolean;
+  natureId: string;
+  natureCode: string;
+  natureLabel: string;
+  typeId: string;
+  typeCode: string;
+  typeLabel: string;
+  condition: string;
+  description: string;
   createdAt: Date;
   updatedAt: Date;
-}
-
-export interface HistoricalInspectionPointsDto {
-  inspectionId: string;
-  inspectionDate: Date | null;
-  inspectionType: string;
-  points: AttentionPointSummaryDto[];
 }
 
 export interface Photo360SummaryDto {
@@ -56,8 +54,7 @@ export interface RoomDetailDto {
   enrichedConsolidationText: string | null;
   photos360: Photo360SummaryDto[];
   audioSegments: AudioSegmentDto[];
-  currentAttentionPoints: AttentionPointSummaryDto[];
-  historicalAttentionPoints: HistoricalInspectionPointsDto[];
+  elements: ElementSummaryDto[];
 }
 
 @QueryHandler(GetRoomDetailQuery)
@@ -69,8 +66,10 @@ export class GetRoomDetailHandler
     private readonly inspectionRepository: IInspectionRepository,
     @Inject(ROOM_DESCRIPTION_REPOSITORY)
     private readonly roomDescriptionRepository: IRoomDescriptionRepository,
-    @Inject(ATTENTION_POINT_REPOSITORY)
-    private readonly attentionPointRepository: IAttentionPointRepository,
+    @Inject(ELEMENT_REPOSITORY)
+    private readonly elementRepository: IElementRepository,
+    @Inject(ELEMENT_REFERENCE_REPOSITORY)
+    private readonly elementReferenceRepository: IElementReferenceRepository,
   ) {}
 
   async execute(query: GetRoomDetailQuery): Promise<RoomDetailDto> {
@@ -103,79 +102,41 @@ export class GetRoomDetailHandler
         createdAt: d.createdAt,
       }));
 
-    // 3. Load all attention points for this property
-    const allAttentionPoints = await this.attentionPointRepository.findByPropertyId(
-      inspection.propertyId,
+    // 3. Load elements for this inspection + room
+    const rawElements = await this.elementRepository.findByInspectionAndRoom(
+      query.inspectionId,
+      query.roomId,
     );
 
-    // 4. Current attention points: belong to this inspection + same roomName
-    const currentAttentionPoints: AttentionPointSummaryDto[] = allAttentionPoints
-      .filter(
-        (p) => p.inspectionId === query.inspectionId && p.roomName === room.name,
-      )
-      .map((p) => ({
-        id: p.id.value,
-        category: p.category,
-        currentDescription: p.currentDescription,
-        currentStatus: p.currentStatus,
-        isClosed: p.isClosed,
-        createdAt: p.createdAt,
-        updatedAt: p.updatedAt,
-      }));
+    // 4. Enrich elements with nature/type labels
+    let elements: ElementSummaryDto[] = [];
+    if (rawElements.length > 0) {
+      const natures = await this.elementReferenceRepository.findAllNatures();
+      const typesGrouped = await this.elementReferenceRepository.findAllTypesGroupedByNature();
+      const natureMap = new Map(natures.map((n) => [n.id, n]));
 
-    // 5. Historical attention points: same propertyId + same roomName, different inspectionId
-    //    Only from COMPLETED or SIGNED inspections
-    const historicalPoints = allAttentionPoints.filter(
-      (p) =>
-        p.roomName === room.name &&
-        p.inspectionId !== null &&
-        p.inspectionId !== query.inspectionId,
-    );
+      elements = rawElements.map((element) => {
+        const nature = natureMap.get(element.natureId);
+        const typesForNature = typesGrouped.get(element.natureId) ?? [];
+        const type = typesForNature.find((t) => t.id === element.typeId);
 
-    // Group historical points by inspectionId, then load inspection details
-    const historicalByInspectionId = new Map<string, typeof historicalPoints>();
-    for (const point of historicalPoints) {
-      const iid = point.inspectionId as string;
-      if (!historicalByInspectionId.has(iid)) {
-        historicalByInspectionId.set(iid, []);
-      }
-      historicalByInspectionId.get(iid)!.push(point);
-    }
-
-    // Load historical inspections in parallel to get their date and type
-    const historicalAttentionPoints: HistoricalInspectionPointsDto[] = [];
-
-    for (const [histInspectionId, points] of historicalByInspectionId.entries()) {
-      const histInspection = await this.inspectionRepository.findById(
-        InspectionId.fromString(histInspectionId),
-      );
-
-      // Only include COMPLETED or SIGNED inspections
-      if (
-        !histInspection ||
-        (histInspection.status !== InspectionStatus.COMPLETED &&
-          histInspection.status !== InspectionStatus.SIGNED)
-      ) {
-        continue;
-      }
-
-      historicalAttentionPoints.push({
-        inspectionId: histInspectionId,
-        inspectionDate: histInspection.scheduledDate,
-        inspectionType: histInspection.type,
-        points: points.map((p) => ({
-          id: p.id.value,
-          category: p.category,
-          currentDescription: p.currentDescription,
-          currentStatus: p.currentStatus,
-          isClosed: p.isClosed,
-          createdAt: p.createdAt,
-          updatedAt: p.updatedAt,
-        })),
+        return {
+          id: element.id.value,
+          natureId: element.natureId,
+          natureCode: nature?.code ?? '',
+          natureLabel: nature?.label ?? '',
+          typeId: element.typeId,
+          typeCode: type?.code ?? '',
+          typeLabel: type?.label ?? '',
+          condition: element.condition,
+          description: element.description,
+          createdAt: element.createdAt,
+          updatedAt: element.updatedAt,
+        };
       });
     }
 
-    // 6. Map photos
+    // 5. Map photos
     const photos360: Photo360SummaryDto[] = Array.from(room.photos360.entries()).map(
       ([id, metadata]) => ({
         id,
@@ -194,8 +155,7 @@ export class GetRoomDetailHandler
       enrichedConsolidationText: room.enrichedConsolidationText,
       photos360,
       audioSegments,
-      currentAttentionPoints,
-      historicalAttentionPoints,
+      elements,
     };
   }
 }

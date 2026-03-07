@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, Lock, Image } from 'lucide-react';
+import { ArrowLeft, Loader2, Lock, Image, Plus } from 'lucide-react';
 import { Button } from '@shared/components/ui';
 import { Badge } from '@shared/components/ui/Badge';
 import { toast } from '@shared/components/ui/Toast';
@@ -12,6 +12,8 @@ import { Photo360Thumbnail } from '@features/photos';
 import {
   useRoomDetail,
   useFinalizeRoom,
+  useCancelRoomFinalize,
+  useApplyRoomElements,
   useFreezeRoom,
 } from '@features/room-detail/hooks';
 import {
@@ -20,15 +22,19 @@ import {
   ConsolidationTextSection,
   AudioSegmentList,
   AudioRecorderInline,
-  CurrentAttentionPointsList,
-  HistoricalPointsSection,
+  ReviewElementsModal,
 } from '@features/room-detail/components';
+import { ElementsList, CreateElementDialog } from '@features/elements';
+import { useElementsByNature, useUploadElementPhoto } from '@features/elements';
+import type { FinalizeRoomResponse, ApplyElementAction } from '@shared/types/room-detail.types';
 
 export function RoomDetailPage() {
   const { inspectionId, roomId } = useParams<{ inspectionId: string; roomId: string }>();
   const navigate = useNavigate();
 
-  const [confirmModal, setConfirmModal] = useState<'finalize' | 'freeze' | null>(null);
+  const [confirmModal, setConfirmModal] = useState<'freeze' | null>(null);
+  const [isCreateElementOpen, setIsCreateElementOpen] = useState(false);
+  const [reviewData, setReviewData] = useState<FinalizeRoomResponse | null>(null);
   const [viewerState, setViewerState] = useState<{
     isOpen: boolean;
     photos: { id: string; url: string }[];
@@ -36,18 +42,53 @@ export function RoomDetailPage() {
   }>({ isOpen: false, photos: [], currentIndex: 0 });
 
   const { data, isLoading, error } = useRoomDetail(inspectionId!, roomId!);
+  const { data: elementsByNature = [] } = useElementsByNature(inspectionId!, roomId!);
   const finalizeRoom = useFinalizeRoom();
+  const cancelRoomFinalize = useCancelRoomFinalize();
+  const applyRoomElements = useApplyRoomElements();
   const freezeRoom = useFreezeRoom();
+  const uploadElementPhoto = useUploadElementPhoto();
 
   const handleFinalize = async () => {
     try {
-      await finalizeRoom.mutateAsync({ inspectionId: inspectionId!, roomId: roomId! });
-      setConfirmModal(null);
-      toast({ title: 'Piece terminee', description: 'La synthese IA a ete generee.', variant: 'success' });
+      const result = await finalizeRoom.mutateAsync({ inspectionId: inspectionId!, roomId: roomId! });
+      // Open the review modal with AI candidates
+      setReviewData(result);
     } catch (err) {
-      setConfirmModal(null);
       toast({ title: 'Erreur', description: getErrorMessage(err), variant: 'destructive' });
     }
+  };
+
+  const handleApplyElements = async (actions: ApplyElementAction[], consolidationText: string) => {
+    try {
+      await applyRoomElements.mutateAsync({
+        inspectionId: inspectionId!,
+        roomId: roomId!,
+        payload: { elements: actions, consolidationText },
+      });
+      setReviewData(null);
+      toast({
+        title: 'Piece terminee',
+        description: 'Les elements ont ete appliques et la synthese enregistree.',
+        variant: 'success',
+      });
+    } catch (err) {
+      toast({ title: 'Erreur', description: getErrorMessage(err), variant: 'destructive' });
+    }
+  };
+
+  const handleCancelReview = async () => {
+    setReviewData(null);
+    try {
+      await cancelRoomFinalize.mutateAsync({ inspectionId: inspectionId!, roomId: roomId! });
+    } catch {
+      // Best-effort reset — query invalidation will still refresh the UI
+    }
+    toast({
+      title: 'Review annulee',
+      description: 'Vous pouvez modifier la piece et relancer la finalisation.',
+      variant: 'default',
+    });
   };
 
   const handleFreeze = async () => {
@@ -79,7 +120,7 @@ export function RoomDetailPage() {
     );
   }
 
-  const { name, status, consolidationText, enrichedConsolidationText, photos360, audioSegments, currentAttentionPoints, historicalAttentionPoints } = data;
+  const { name, status, consolidationText, enrichedConsolidationText, photos360, audioSegments } = data;
   const isOpen = status === 'OPEN';
   const isAiProcessing = status === 'AI_PROCESSING';
   const isReviewed = status === 'REVIEWED';
@@ -92,6 +133,10 @@ export function RoomDetailPage() {
   }));
 
   const showConsolidation = (isReviewed || isFrozen) && (consolidationText || enrichedConsolidationText);
+
+  const canModifyContent = isOpen;
+
+  const totalElements = elementsByNature.reduce((acc, group) => acc + group.elements.length, 0);
 
   return (
     <div className="space-y-6 pb-8">
@@ -111,15 +156,16 @@ export function RoomDetailPage() {
           </div>
         </div>
         <div className="flex-shrink-0">
-          {isOpen && (
-            <Button onClick={() => setConfirmModal('finalize')} disabled={finalizeRoom.isPending} size="sm">
-              Terminer la piece
-            </Button>
-          )}
-          {isAiProcessing && (
-            <Button disabled size="sm" variant="outline">
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Traitement IA...
+          {(isOpen || (isAiProcessing && !reviewData)) && (
+            <Button onClick={handleFinalize} disabled={finalizeRoom.isPending} size="sm">
+              {finalizeRoom.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Analyse IA...
+                </>
+              ) : (
+                'Terminer la piece'
+              )}
             </Button>
           )}
           {isReviewed && (
@@ -150,7 +196,7 @@ export function RoomDetailPage() {
           )}
         </h2>
         <AudioSegmentList segments={audioSegments} />
-        {isOpen && <AudioRecorderInline inspectionId={inspectionId!} roomId={roomId!} roomName={name} />}
+        <AudioRecorderInline inspectionId={inspectionId!} roomId={roomId!} roomName={name} disabled={!canModifyContent} />
       </div>
 
       {photos.length > 0 && (
@@ -172,32 +218,41 @@ export function RoomDetailPage() {
         </div>
       )}
 
-      {(isReviewed || isFrozen) && (
-        <div className="space-y-3">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">
-            Points d'attention
-            <span className="ml-2 text-sm font-normal text-muted-foreground">({currentAttentionPoints.length})</span>
+            Elements
+            {totalElements > 0 && (
+              <span className="ml-2 text-sm font-normal text-muted-foreground">({totalElements})</span>
+            )}
           </h2>
-          <CurrentAttentionPointsList points={currentAttentionPoints} />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setIsCreateElementOpen(true)}
+            disabled={!canModifyContent}
+          >
+            <Plus className="h-4 w-4 mr-1" />
+            Ajouter un element
+          </Button>
         </div>
-      )}
-
-      {historicalAttentionPoints.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-base font-semibold">Historique</h2>
-          <HistoricalPointsSection historicalPoints={historicalAttentionPoints} />
-        </div>
-      )}
-
-      <ConfirmationModal
-        isOpen={confirmModal === 'finalize'}
-        onClose={() => setConfirmModal(null)}
-        onConfirm={handleFinalize}
-        title="Terminer la piece ?"
-        description="Cette action est irreversible. L'IA va generer une synthese a partir des enregistrements audio."
-        confirmLabel="Terminer la piece"
-        isLoading={finalizeRoom.isPending}
-      />
+        <ElementsList
+          groups={elementsByNature}
+          onUploadPhoto={canModifyContent ? (elementId, file) => {
+            uploadElementPhoto.mutate({
+              elementId,
+              file,
+              inspectionId: inspectionId!,
+              roomId: roomId!,
+            }, {
+              onError: (err) => {
+                toast({ title: 'Erreur upload photo', description: getErrorMessage(err), variant: 'destructive' });
+              },
+            });
+          } : undefined}
+          isUploadingPhoto={uploadElementPhoto.isPending}
+        />
+      </div>
 
       <ConfirmationModal
         isOpen={confirmModal === 'freeze'}
@@ -208,6 +263,25 @@ export function RoomDetailPage() {
         confirmLabel="Figer la piece"
         confirmVariant="destructive"
         isLoading={freezeRoom.isPending}
+      />
+
+      {reviewData && (
+        <ReviewElementsModal
+          isOpen={true}
+          onClose={handleCancelReview}
+          candidates={reviewData.candidates}
+          existingElements={reviewData.existingElements}
+          consolidationText={reviewData.consolidationText}
+          onApply={handleApplyElements}
+          isApplying={applyRoomElements.isPending}
+        />
+      )}
+
+      <CreateElementDialog
+        inspectionId={inspectionId!}
+        roomId={roomId!}
+        open={isCreateElementOpen}
+        onOpenChange={setIsCreateElementOpen}
       />
 
       <Photo360Viewer
