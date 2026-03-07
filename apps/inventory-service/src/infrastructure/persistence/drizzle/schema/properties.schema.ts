@@ -1,6 +1,7 @@
 import { pgTable, uuid, varchar, integer, timestamp, jsonb } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { inspections } from './inspections.schema';
+import type { EnergyInfo, KeySet } from '../../../../domain/repositories';
 
 export const properties = pgTable('properties', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -12,6 +13,13 @@ export const properties = pgTable('properties', {
   surfaceM2: integer('surface_m2'),
   ownerId: uuid('owner_id'),
   roomConfigs: jsonb('room_configs').$type<{ type: string; count: number }[]>().default([]),
+  floor: varchar('floor', { length: 20 }),
+  apartmentNumber: varchar('apartment_number', { length: 20 }),
+  digicode: varchar('digicode', { length: 50 }),
+  buildingNumber: varchar('building_number', { length: 20 }),
+  ownerName: varchar('owner_name', { length: 100 }),
+  energyInfo: jsonb('energy_info').$type<EnergyInfo>(),
+  keySets: jsonb('key_sets').$type<KeySet[]>().default([]),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

@@ -8,7 +8,8 @@ import { Photo360Viewer } from '@features/photos';
 import { AudioDescriptionDialog } from '@features/room-descriptions';
 import { CreateElementDialog } from '@features/elements';
 import { useInspection, useCompleteInspection, useAddRoom, useUploadPhoto } from '@features/inspections';
-import { useProperty } from '@features/properties';
+import { useProperty, useUpdateProperty, PropertyInfoSections } from '@features/properties';
+import type { UpdatePropertyInput } from '@shared/types/property.types';
 import { useConfigStore } from '@core/stores/config.store';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
@@ -33,6 +34,12 @@ export function InspectionDetailPage() {
   const { data: inspection, isLoading, error } = useInspection(id!);
   const { data: property } = useProperty(inspection?.propertyId ?? '');
   const completeInspection = useCompleteInspection();
+  const updateProperty = useUpdateProperty();
+
+  const handlePropertyUpdate = async (data: UpdatePropertyInput) => {
+    if (!property) return;
+    await updateProperty.mutateAsync({ id: property.id, data });
+  };
   const addRoom = useAddRoom();
   const uploadPhoto = useUploadPhoto();
 
@@ -193,6 +200,15 @@ export function InspectionDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {property && (
+        <PropertyInfoSections
+          property={property}
+          editable={canEdit}
+          onUpdate={handlePropertyUpdate}
+          isUpdating={updateProperty.isPending}
+        />
+      )}
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">

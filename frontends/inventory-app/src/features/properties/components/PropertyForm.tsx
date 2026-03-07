@@ -50,6 +50,11 @@ export function PropertyForm({
     propertyType: property?.propertyType || 'apartment',
     surfaceM2: property?.surfaceM2 || undefined,
     roomConfigs: property?.roomConfigs || [],
+    floor: property?.floor || '',
+    apartmentNumber: property?.apartmentNumber || '',
+    digicode: property?.digicode || '',
+    buildingNumber: property?.buildingNumber || '',
+    ownerName: property?.ownerName || '',
   });
 
   const handleChange = (field: keyof CreatePropertyInput, value: string | number) => {
@@ -151,6 +156,58 @@ export function PropertyForm({
                 placeholder="50"
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="floor">Etage</Label>
+              <Input
+                id="floor"
+                value={formData.floor || ''}
+                onChange={(e) => handleChange('floor', e.target.value)}
+                placeholder="ex: 3"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="apartmentNumber">N° d'appartement</Label>
+              <Input
+                id="apartmentNumber"
+                value={formData.apartmentNumber || ''}
+                onChange={(e) => handleChange('apartmentNumber', e.target.value)}
+                placeholder="ex: 12B"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="digicode">Digicode</Label>
+              <Input
+                id="digicode"
+                value={formData.digicode || ''}
+                onChange={(e) => handleChange('digicode', e.target.value)}
+                placeholder="ex: 1234A"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="buildingNumber">N° de batiment</Label>
+              <Input
+                id="buildingNumber"
+                value={formData.buildingNumber || ''}
+                onChange={(e) => handleChange('buildingNumber', e.target.value)}
+                placeholder="ex: Bat. C"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="ownerName">Proprietaire</Label>
+            <Input
+              id="ownerName"
+              value={formData.ownerName || ''}
+              onChange={(e) => handleChange('ownerName', e.target.value)}
+              placeholder="Nom du proprietaire"
+            />
           </div>
 
           <Accordion type="single" collapsible>

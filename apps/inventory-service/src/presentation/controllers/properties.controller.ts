@@ -24,12 +24,14 @@ import {
   CreatePropertyDto,
   UpdatePropertyDto,
   PropertyResponseDto,
+  EnergyInfoDto,
 } from '../dtos/property.dto';
 import {
   IPropertyRepository,
   PROPERTY_REPOSITORY,
   Property,
 } from '../../domain/repositories';
+import type { EnergyInfo } from '../../domain/repositories';
 import { PropertyId } from '../../domain/identifiers';
 import { PropertyAddress } from '../../domain/value-objects';
 
@@ -86,6 +88,13 @@ export class PropertiesController {
       surfaceM2: dto.surfaceM2 ?? null,
       ownerId: dto.ownerId ?? null,
       roomConfigs: dto.roomConfigs ?? [],
+      floor: dto.floor ?? null,
+      apartmentNumber: dto.apartmentNumber ?? null,
+      digicode: dto.digicode ?? null,
+      buildingNumber: dto.buildingNumber ?? null,
+      ownerName: dto.ownerName ?? null,
+      energyInfo: dto.energyInfo ? this.toEnergyInfo(dto.energyInfo) : null,
+      keySets: dto.keySets ?? [],
       createdAt: now,
       updatedAt: now,
     };
@@ -124,6 +133,13 @@ export class PropertiesController {
       surfaceM2: dto.surfaceM2 !== undefined ? dto.surfaceM2 : existing.surfaceM2,
       ownerId: dto.ownerId !== undefined ? dto.ownerId : existing.ownerId,
       roomConfigs: dto.roomConfigs !== undefined ? dto.roomConfigs : existing.roomConfigs,
+      floor: dto.floor !== undefined ? (dto.floor || null) : existing.floor,
+      apartmentNumber: dto.apartmentNumber !== undefined ? (dto.apartmentNumber || null) : existing.apartmentNumber,
+      digicode: dto.digicode !== undefined ? (dto.digicode || null) : existing.digicode,
+      buildingNumber: dto.buildingNumber !== undefined ? (dto.buildingNumber || null) : existing.buildingNumber,
+      ownerName: dto.ownerName !== undefined ? (dto.ownerName || null) : existing.ownerName,
+      energyInfo: dto.energyInfo !== undefined ? (dto.energyInfo ? this.toEnergyInfo(dto.energyInfo) : null) : existing.energyInfo,
+      keySets: dto.keySets !== undefined ? dto.keySets : existing.keySets,
       updatedAt: new Date(),
     };
 
@@ -146,6 +162,22 @@ export class PropertiesController {
     }
   }
 
+  private toEnergyInfo(dto: EnergyInfoDto): EnergyInfo {
+    return {
+      heatingType: dto.heatingType ?? null,
+      heatingEnergy: dto.heatingEnergy ?? null,
+      distributionType: dto.distributionType ?? null,
+      lastMaintenanceDate: dto.lastMaintenanceDate ?? null,
+      hotWaterType: dto.hotWaterType ?? null,
+      waterMeterLocation: dto.waterMeterLocation ?? null,
+      waterMeterValue: dto.waterMeterValue ?? null,
+      electricMeterLocation: dto.electricMeterLocation ?? null,
+      electricMeterValue: dto.electricMeterValue ?? null,
+      gasMeterLocation: dto.gasMeterLocation ?? null,
+      gasMeterValue: dto.gasMeterValue ?? null,
+    };
+  }
+
   private toResponseDto(property: Property): PropertyResponseDto {
     return {
       id: property.id.value,
@@ -159,6 +191,13 @@ export class PropertiesController {
       surfaceM2: property.surfaceM2,
       ownerId: property.ownerId,
       roomConfigs: property.roomConfigs,
+      floor: property.floor,
+      apartmentNumber: property.apartmentNumber,
+      digicode: property.digicode,
+      buildingNumber: property.buildingNumber,
+      ownerName: property.ownerName,
+      energyInfo: property.energyInfo,
+      keySets: property.keySets,
       createdAt: property.createdAt,
       updatedAt: property.updatedAt,
     };

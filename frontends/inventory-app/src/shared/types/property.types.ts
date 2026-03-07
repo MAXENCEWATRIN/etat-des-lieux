@@ -12,6 +12,26 @@ export interface RoomConfig {
   count: number;
 }
 
+export interface EnergyInfo {
+  heatingType: string | null;
+  heatingEnergy: string | null;
+  distributionType: string | null;
+  lastMaintenanceDate: string | null;
+  hotWaterType: string | null;
+  waterMeterLocation: string | null;
+  waterMeterValue: string | null;
+  electricMeterLocation: string | null;
+  electricMeterValue: string | null;
+  gasMeterLocation: string | null;
+  gasMeterValue: string | null;
+}
+
+export interface KeySet {
+  type: string;
+  quantity: number;
+  description?: string | null;
+}
+
 export interface Property {
   id: string;
   address: PropertyAddress;
@@ -21,6 +41,13 @@ export interface Property {
   roomConfigs: RoomConfig[];
   createdAt: string;
   updatedAt: string;
+  floor: string | null;
+  apartmentNumber: string | null;
+  digicode: string | null;
+  buildingNumber: string | null;
+  ownerName: string | null;
+  energyInfo: EnergyInfo | null;
+  keySets: KeySet[];
 }
 
 export interface CreatePropertyInput {
@@ -32,6 +59,11 @@ export interface CreatePropertyInput {
   surfaceM2?: number;
   ownerId?: string;
   roomConfigs?: RoomConfig[];
+  floor?: string;
+  apartmentNumber?: string;
+  digicode?: string;
+  buildingNumber?: string;
+  ownerName?: string;
 }
 
 export interface UpdatePropertyInput {
@@ -43,4 +75,11 @@ export interface UpdatePropertyInput {
   surfaceM2?: number;
   ownerId?: string;
   roomConfigs?: RoomConfig[];
+  floor?: string | null;
+  apartmentNumber?: string | null;
+  digicode?: string | null;
+  buildingNumber?: string | null;
+  ownerName?: string | null;
+  energyInfo?: EnergyInfo | null;
+  keySets?: KeySet[];
 }

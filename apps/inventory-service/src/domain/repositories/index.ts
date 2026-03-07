@@ -9,6 +9,8 @@ export {
   Property,
 } from './property.repository.interface';
 
+export type { EnergyInfo, KeySet } from './property.repository.interface';
+
 export {
   IRoomDescriptionRepository,
   ROOM_DESCRIPTION_REPOSITORY,

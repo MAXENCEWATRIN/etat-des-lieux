@@ -6,6 +6,26 @@ export interface RoomConfig {
   count: number;
 }
 
+export interface EnergyInfo {
+  heatingType: string | null;
+  heatingEnergy: string | null;
+  distributionType: string | null;
+  lastMaintenanceDate: string | null;
+  hotWaterType: string | null;
+  waterMeterLocation: string | null;
+  waterMeterValue: string | null;
+  electricMeterLocation: string | null;
+  electricMeterValue: string | null;
+  gasMeterLocation: string | null;
+  gasMeterValue: string | null;
+}
+
+export interface KeySet {
+  type: string;
+  quantity: number;
+  description?: string | null;
+}
+
 export interface Property {
   id: PropertyId;
   address: PropertyAddress;
@@ -13,6 +33,13 @@ export interface Property {
   surfaceM2: number | null;
   ownerId: string | null;
   roomConfigs: RoomConfig[];
+  floor: string | null;
+  apartmentNumber: string | null;
+  digicode: string | null;
+  buildingNumber: string | null;
+  ownerName: string | null;
+  energyInfo: EnergyInfo | null;
+  keySets: KeySet[];
   createdAt: Date;
   updatedAt: Date;
 }

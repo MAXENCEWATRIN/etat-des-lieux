@@ -3,9 +3,10 @@ import { ArrowLeft, Building2, MapPin, Ruler, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
 import { Badge } from '@shared/components/ui/Badge';
 import { toast } from '@shared/components/ui/Toast';
-import { useProperty, useDeleteProperty } from '@features/properties';
+import { useProperty, useDeleteProperty, useUpdateProperty, PropertyInfoSections } from '@features/properties';
 import { useInspections } from '@features/inspections';
 import { InspectionList } from '@features/inspections';
+import type { UpdatePropertyInput } from '@shared/types/property.types';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { getErrorMessage } from '@core/api/client';
@@ -17,6 +18,11 @@ export function PropertyDetailPage() {
   const { data: property, isLoading, error } = useProperty(id!);
   const { data: inspections } = useInspections(id!);
   const deleteProperty = useDeleteProperty();
+  const updateProperty = useUpdateProperty();
+
+  const handlePropertyUpdate = async (data: UpdatePropertyInput) => {
+    await updateProperty.mutateAsync({ id: id!, data });
+  };
 
   const handleDelete = async () => {
     if (confirm('Etes-vous sur de vouloir supprimer ce bien ?')) {
@@ -120,6 +126,13 @@ export function PropertyDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <PropertyInfoSections
+        property={property}
+        editable={true}
+        onUpdate={handlePropertyUpdate}
+        isUpdating={updateProperty.isPending}
+      />
 
       {property.roomConfigs && property.roomConfigs.length > 0 && (
         <Card>

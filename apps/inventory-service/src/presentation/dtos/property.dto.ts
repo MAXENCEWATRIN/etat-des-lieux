@@ -6,11 +6,33 @@ import {
   IsOptional,
   IsUUID,
   IsArray,
+  IsIn,
   ValidateNested,
   Min,
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import type { EnergyInfo, KeySet } from '../../domain/repositories';
+
+export class EnergyInfoDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() heatingType?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() heatingEnergy?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['city', 'individual', 'collective']) distributionType?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() lastMaintenanceDate?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['city', 'individual', 'collective']) hotWaterType?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() waterMeterLocation?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() waterMeterValue?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() electricMeterLocation?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() electricMeterValue?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() gasMeterLocation?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() gasMeterValue?: string | null;
+}
+
+export class KeySetDto {
+  @ApiProperty() @IsString() @IsNotEmpty() type!: string;
+  @ApiProperty() @IsNumber() @Min(0) quantity!: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() description?: string | null;
+}
 
 export class RoomConfigDto {
   @ApiProperty({ description: 'Room type key' })
@@ -72,6 +94,34 @@ export class CreatePropertyDto {
   @ValidateNested({ each: true })
   @Type(() => RoomConfigDto)
   roomConfigs?: RoomConfigDto[];
+
+  @ApiPropertyOptional({ description: 'Floor' })
+  @IsOptional() @IsString() @MaxLength(20)
+  floor?: string;
+
+  @ApiPropertyOptional({ description: 'Apartment number' })
+  @IsOptional() @IsString() @MaxLength(20)
+  apartmentNumber?: string;
+
+  @ApiPropertyOptional({ description: 'Digicode' })
+  @IsOptional() @IsString() @MaxLength(50)
+  digicode?: string;
+
+  @ApiPropertyOptional({ description: 'Building number' })
+  @IsOptional() @IsString() @MaxLength(20)
+  buildingNumber?: string;
+
+  @ApiPropertyOptional({ description: 'Owner name' })
+  @IsOptional() @IsString() @MaxLength(100)
+  ownerName?: string;
+
+  @ApiPropertyOptional({ description: 'Energy information' })
+  @IsOptional() @ValidateNested() @Type(() => EnergyInfoDto)
+  energyInfo?: EnergyInfoDto;
+
+  @ApiPropertyOptional({ description: 'Keys and badges', type: [KeySetDto] })
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => KeySetDto)
+  keySets?: KeySetDto[];
 }
 
 export class UpdatePropertyDto {
@@ -122,6 +172,34 @@ export class UpdatePropertyDto {
   @ValidateNested({ each: true })
   @Type(() => RoomConfigDto)
   roomConfigs?: RoomConfigDto[];
+
+  @ApiPropertyOptional({ description: 'Floor' })
+  @IsOptional() @IsString() @MaxLength(20)
+  floor?: string;
+
+  @ApiPropertyOptional({ description: 'Apartment number' })
+  @IsOptional() @IsString() @MaxLength(20)
+  apartmentNumber?: string;
+
+  @ApiPropertyOptional({ description: 'Digicode' })
+  @IsOptional() @IsString() @MaxLength(50)
+  digicode?: string;
+
+  @ApiPropertyOptional({ description: 'Building number' })
+  @IsOptional() @IsString() @MaxLength(20)
+  buildingNumber?: string;
+
+  @ApiPropertyOptional({ description: 'Owner name' })
+  @IsOptional() @IsString() @MaxLength(100)
+  ownerName?: string;
+
+  @ApiPropertyOptional({ description: 'Energy information' })
+  @IsOptional() @ValidateNested() @Type(() => EnergyInfoDto)
+  energyInfo?: EnergyInfoDto;
+
+  @ApiPropertyOptional({ description: 'Keys and badges', type: [KeySetDto] })
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => KeySetDto)
+  keySets?: KeySetDto[];
 }
 
 export class PropertyResponseDto {
@@ -150,6 +228,27 @@ export class PropertyResponseDto {
 
   @ApiProperty({ description: 'Room configurations', type: [RoomConfigDto] })
   roomConfigs!: RoomConfigDto[];
+
+  @ApiPropertyOptional({ description: 'Floor' })
+  floor!: string | null;
+
+  @ApiPropertyOptional({ description: 'Apartment number' })
+  apartmentNumber!: string | null;
+
+  @ApiPropertyOptional({ description: 'Digicode' })
+  digicode!: string | null;
+
+  @ApiPropertyOptional({ description: 'Building number' })
+  buildingNumber!: string | null;
+
+  @ApiPropertyOptional({ description: 'Owner name' })
+  ownerName!: string | null;
+
+  @ApiPropertyOptional({ description: 'Energy information' })
+  energyInfo!: EnergyInfo | null;
+
+  @ApiPropertyOptional({ description: 'Keys and badges' })
+  keySets!: KeySet[];
 
   @ApiProperty({ description: 'Last update date' })
   updatedAt!: Date;
