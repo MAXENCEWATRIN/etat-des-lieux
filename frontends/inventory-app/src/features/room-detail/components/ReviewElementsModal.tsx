@@ -317,8 +317,8 @@ export function ReviewElementsModal({
 
                     <div className="grid grid-cols-2 gap-3">
                       {/* Left: AI candidate */}
-                      <div className="rounded-md border border-blue-200 bg-blue-50/50 p-3">
-                        <p className="text-xs font-medium text-blue-700 mb-1">Propose par l'IA</p>
+                      <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
+                        <p className="text-xs font-medium text-primary mb-1">Propose par l'IA</p>
                         <p className="text-xs font-medium">{conflict.candidate.typeCode}</p>
                         <p className="text-xs mt-1">{conflict.candidate.description}</p>
                         <p className="text-xs mt-1 text-muted-foreground">
@@ -461,7 +461,7 @@ export function ReviewElementsModal({
 
                     {/* Separate: allow nature/type override */}
                     {resolution.resolution === 'separate' && natures.length > 0 && (
-                      <div className="space-y-2 pl-2 border-l-2 border-blue-300">
+                      <div className="space-y-2 pl-2 border-l-2 border-primary/40">
                         <Label className="text-xs">Nature / Type pour le nouvel element</Label>
                         <NatureTypeSelectors
                           natureCode={resolution.separateNatureCode}

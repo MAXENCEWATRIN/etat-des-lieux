@@ -5,11 +5,12 @@ import { InspectionFilters, InspectionTable } from '@features/inspections';
 import { useProperties } from '@features/properties';
 import { useAllInspections } from '@features/inspections/hooks/useAllInspections';
 import { useState } from 'react';
-import type { InspectionStatus } from '@shared/types/enums';
+import type { InspectionStatus, InspectionType } from '@shared/types/enums';
 
 export function InspectionsPage() {
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<InspectionStatus | null>(null);
+  const [selectedType, setSelectedType] = useState<InspectionType | null>(null);
 
   const { data: properties } = useProperties();
   const { data: inspections, isLoading, error } = useAllInspections(
@@ -21,6 +22,9 @@ export function InspectionsPage() {
       return false;
     }
     if (selectedStatus && inspection.status !== selectedStatus) {
+      return false;
+    }
+    if (selectedType && inspection.type !== selectedType) {
       return false;
     }
     return true;
@@ -52,6 +56,8 @@ export function InspectionsPage() {
         onPropertyChange={setSelectedPropertyId}
         selectedStatus={selectedStatus}
         onStatusChange={setSelectedStatus}
+        selectedType={selectedType}
+        onTypeChange={setSelectedType}
       />
 
       <InspectionTable

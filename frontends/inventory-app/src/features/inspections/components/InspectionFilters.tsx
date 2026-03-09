@@ -6,7 +6,7 @@ import {
   SelectValue,
 } from '@shared/components/ui';
 import type { Property } from '@shared/types/property.types';
-import { InspectionStatus } from '@shared/types/enums';
+import { InspectionStatus, InspectionType } from '@shared/types/enums';
 
 interface InspectionFiltersProps {
   properties: Property[];
@@ -14,6 +14,8 @@ interface InspectionFiltersProps {
   onPropertyChange: (propertyId: string | null) => void;
   selectedStatus: InspectionStatus | null;
   onStatusChange: (status: InspectionStatus | null) => void;
+  selectedType: InspectionType | null;
+  onTypeChange: (type: InspectionType | null) => void;
 }
 
 export function InspectionFilters({
@@ -22,6 +24,8 @@ export function InspectionFilters({
   onPropertyChange,
   selectedStatus,
   onStatusChange,
+  selectedType,
+  onTypeChange,
 }: InspectionFiltersProps) {
   return (
     <div className="flex flex-wrap gap-4">
@@ -42,6 +46,23 @@ export function InspectionFilters({
                 {property.address.street}, {property.address.city}
               </SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="w-full sm:w-48">
+        <Select
+          value={selectedType ?? 'all'}
+          onValueChange={(value) =>
+            onTypeChange(value === 'all' ? null : (value as InspectionType))
+          }
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Filtrer par type" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tous les types</SelectItem>
+            <SelectItem value={InspectionType.ENTRY}>Entree</SelectItem>
+            <SelectItem value={InspectionType.EXIT}>Sortie</SelectItem>
           </SelectContent>
         </Select>
       </div>

@@ -13,14 +13,14 @@ export function HomePage() {
       description: 'Gérez vos propriétés et leurs informations.',
       icon: Building2,
       href: '/properties',
-      color: 'text-blue-500',
+      color: 'text-primary',
     },
     {
       title: 'États des lieux',
       description: "Créez et consultez les états des lieux d'entrée et de sortie.",
       icon: ClipboardList,
       href: '/inspections',
-      color: 'text-green-500',
+      color: 'text-primary',
     },
   ];
 

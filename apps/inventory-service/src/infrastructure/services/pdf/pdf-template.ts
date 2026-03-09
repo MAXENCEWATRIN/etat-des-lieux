@@ -2,6 +2,7 @@ import { InspectionPdfData } from './pdf.interface';
 import {
   generateCssStyles,
   generatePage1,
+  generateGlobalSummarySection,
   generateRoomPage,
   generateSignaturePage,
   generatePhotoAnnexes,
@@ -26,6 +27,7 @@ export function generateInspectionHtml(data: InspectionPdfData): string {
 </head>
 <body>
   ${generatePage1(data)}
+  ${generateGlobalSummarySection(data.globalSummary)}
   ${roomPages}
   ${generateSignaturePage(data)}
   ${generatePhotoAnnexes(sortedRooms)}

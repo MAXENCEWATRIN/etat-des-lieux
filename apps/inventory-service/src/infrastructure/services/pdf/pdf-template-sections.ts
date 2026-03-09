@@ -7,7 +7,9 @@ import {
   getTenantRoleLabel,
   getConditionColor,
   getHeatingTypeLabel,
+  formatAiSummaryHtml,
 } from './pdf-template-helpers';
+import { UPLACE_LOGO_BASE64 } from './pdf-logo';
 
 export function generateCssStyles(): string {
   return `
@@ -29,7 +31,7 @@ export function generateCssStyles(): string {
       align-items: flex-start;
       margin-bottom: 25px;
       padding-bottom: 15px;
-      border-bottom: 2px solid #1e3a5f;
+      border-bottom: 2px solid #1a8c6a;
     }
     .logo-area {
       width: 120px;
@@ -56,7 +58,7 @@ export function generateCssStyles(): string {
     .title-area h1 {
       font-size: 16px;
       font-weight: 700;
-      color: #1e3a5f;
+      color: #1a8c6a;
       text-transform: uppercase;
       letter-spacing: 1px;
       margin-bottom: 4px;
@@ -69,7 +71,7 @@ export function generateCssStyles(): string {
     .title-area .type-label {
       font-size: 13px;
       font-weight: 600;
-      color: #1e3a5f;
+      color: #1a8c6a;
       margin-top: 6px;
       text-transform: uppercase;
     }
@@ -94,9 +96,9 @@ export function generateCssStyles(): string {
     .section-title {
       font-size: 12px;
       font-weight: 700;
-      color: #1e3a5f;
+      color: #1a8c6a;
       text-transform: uppercase;
-      border-bottom: 1px solid #1e3a5f;
+      border-bottom: 1px solid #1a8c6a;
       padding-bottom: 4px;
       margin: 18px 0 10px 0;
     }
@@ -143,7 +145,7 @@ export function generateCssStyles(): string {
     /* Room pages */
     .room-page { page-break-before: always; }
     .room-header {
-      background: #1e3a5f;
+      background: #1a8c6a;
       color: white;
       padding: 10px 16px;
       font-size: 14px;
@@ -153,13 +155,13 @@ export function generateCssStyles(): string {
       border-radius: 4px;
     }
     .ai-summary {
-      background: #eff6ff;
-      border-left: 4px solid #3b82f6;
+      background: #ecfdf5;
+      border-left: 4px solid #34c993;
       padding: 10px 14px;
       margin-bottom: 15px;
       font-size: 10px;
       line-height: 1.5;
-      color: #1e40af;
+      color: #065f46;
       border-radius: 0 4px 4px 0;
     }
     .ai-summary-label {
@@ -167,8 +169,28 @@ export function generateCssStyles(): string {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      color: #2563eb;
-      margin-bottom: 4px;
+      color: #059669;
+      margin-bottom: 6px;
+    }
+    .ai-summary-heading {
+      font-weight: 700;
+      color: #065f46;
+      margin: 6px 0 3px 0;
+      font-size: 10px;
+    }
+    .ai-summary-heading:first-child {
+      margin-top: 0;
+    }
+    .ai-summary-list {
+      margin: 2px 0 4px 14px;
+      padding: 0;
+      list-style: disc;
+    }
+    .ai-summary-list li {
+      margin-bottom: 1px;
+    }
+    .ai-summary-paragraph {
+      margin: 2px 0;
     }
     .nature-group {
       margin-bottom: 12px;
@@ -176,10 +198,10 @@ export function generateCssStyles(): string {
     .nature-title {
       font-size: 11px;
       font-weight: 700;
-      color: #1e3a5f;
+      color: #1a8c6a;
       background: #f3f4f6;
       padding: 5px 10px;
-      border-left: 3px solid #1e3a5f;
+      border-left: 3px solid #1a8c6a;
       margin-bottom: 6px;
     }
     .elements-table {
@@ -250,7 +272,7 @@ export function generateCssStyles(): string {
     .signature-box-title {
       font-size: 10px;
       font-weight: 700;
-      color: #1e3a5f;
+      color: #1a8c6a;
       text-transform: uppercase;
       text-align: center;
       margin-bottom: 20px;
@@ -280,17 +302,17 @@ export function generateCssStyles(): string {
     .annexes-title {
       font-size: 16px;
       font-weight: 700;
-      color: #1e3a5f;
+      color: #1a8c6a;
       text-transform: uppercase;
       text-align: center;
       margin-bottom: 20px;
       padding-bottom: 10px;
-      border-bottom: 2px solid #1e3a5f;
+      border-bottom: 2px solid #1a8c6a;
     }
     .annexes-room-title {
       font-size: 12px;
       font-weight: 700;
-      color: #1e3a5f;
+      color: #1a8c6a;
       margin: 15px 0 8px 0;
       padding-bottom: 4px;
       border-bottom: 1px solid #d1d5db;
@@ -347,7 +369,7 @@ export function generatePage1(data: InspectionPdfData): string {
       <!-- Header 3 columns -->
       <div class="page1-header">
         <div class="logo-area">
-          <div class="logo-placeholder">LOGO</div>
+          <img src="${UPLACE_LOGO_BASE64}" alt="UPlace" />
         </div>
         <div class="title-area">
           <h1>Constat d'État des Lieux</h1>
@@ -527,6 +549,16 @@ function generateKeysSection(data: InspectionPdfData): string {
   `;
 }
 
+export function generateGlobalSummarySection(globalSummary: string | null): string {
+  if (!globalSummary) return '';
+  return `
+    <div class="ai-summary" style="margin-top: 18px;">
+      <div class="ai-summary-label">Synthèse globale IA</div>
+      ${formatAiSummaryHtml(globalSummary)}
+    </div>
+  `;
+}
+
 export function generateRoomPage(room: PdfRoomData, roomIndex: number): string {
   return `
     <div class="room-page">
@@ -537,7 +569,7 @@ export function generateRoomPage(room: PdfRoomData, roomIndex: number): string {
           ? `
         <div class="ai-summary">
           <div class="ai-summary-label">Résumé IA</div>
-          ${escapeHtml(room.aiSummary)}
+          ${formatAiSummaryHtml(room.aiSummary)}
         </div>`
           : '<div class="ai-summary"><div class="ai-summary-label">Résumé IA</div>Pas de description disponible</div>'
       }

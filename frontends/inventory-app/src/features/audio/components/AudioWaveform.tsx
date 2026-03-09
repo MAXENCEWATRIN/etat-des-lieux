@@ -28,7 +28,7 @@ export function AudioWaveform({ analyserNode, isRecording }: AudioWaveformProps)
       analyserNode.getByteFrequencyData(dataArray);
 
       // Clear canvas
-      ctx.fillStyle = 'rgb(24, 24, 27)'; // bg-zinc-900
+      ctx.fillStyle = '#064e3b'; // dark emerald bg
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Draw bars
@@ -38,9 +38,9 @@ export function AudioWaveform({ analyserNode, isRecording }: AudioWaveformProps)
       for (let i = 0; i < bufferLength; i++) {
         const barHeight = (dataArray[i] / 255) * canvas.height;
 
-        // Gradient from primary to secondary color
-        const hue = (i / bufferLength) * 30 + 200; // Blue to purple range
-        ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
+        // Gradient in UPlace green range
+        const lightness = 70 + (i / bufferLength) * 20;
+        ctx.fillStyle = `hsl(160, 55%, ${lightness}%)`;
 
         ctx.fillRect(
           x,
@@ -71,14 +71,14 @@ export function AudioWaveform({ analyserNode, isRecording }: AudioWaveformProps)
     if (!ctx) return;
 
     // Clear canvas
-    ctx.fillStyle = 'rgb(24, 24, 27)';
+    ctx.fillStyle = '#064e3b';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Draw static minimal bars
     const barCount = 50;
     const barWidth = canvas.width / barCount - 1;
 
-    ctx.fillStyle = 'rgb(63, 63, 70)'; // text-zinc-700
+    ctx.fillStyle = '#34c993';
 
     for (let i = 0; i < barCount; i++) {
       const barHeight = 2;
@@ -92,7 +92,7 @@ export function AudioWaveform({ analyserNode, isRecording }: AudioWaveformProps)
   }, [isRecording]);
 
   return (
-    <div className="w-full rounded-md overflow-hidden bg-zinc-900">
+    <div className="w-full rounded-md overflow-hidden bg-[#064e3b]">
       <canvas
         ref={canvasRef}
         width={300}

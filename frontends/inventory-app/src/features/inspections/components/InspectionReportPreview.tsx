@@ -129,11 +129,11 @@ export function InspectionReportPreview({ inspectionId }: InspectionReportPrevie
 
         {/* Global AI summary */}
         {report.globalSummary && (
-          <div className="rounded-md border-l-4 border-blue-500 bg-blue-50/50 px-4 py-3 print:bg-blue-50">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-700">
+          <div className="rounded-md border-l-4 border-primary bg-primary/5 px-4 py-3 print:bg-emerald-50">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">
               Synthese globale IA
             </p>
-            <div className="text-sm leading-relaxed text-blue-900 space-y-3">
+            <div className="text-sm leading-relaxed text-foreground space-y-3">
               {report.globalSummary
                 .split(/\n\s*\n/)
                 .filter((block) => block.trim())
@@ -144,7 +144,7 @@ export function InspectionReportPreview({ inspectionId }: InspectionReportPrevie
                   return (
                     <div key={blockIdx}>
                       {heading && (
-                        <p className="font-semibold text-blue-800 mb-1">{heading}</p>
+                        <p className="font-semibold text-primary mb-1">{heading}</p>
                       )}
                       {bulletLines.length > 0 && (
                         <ul className="list-disc list-inside space-y-0.5">

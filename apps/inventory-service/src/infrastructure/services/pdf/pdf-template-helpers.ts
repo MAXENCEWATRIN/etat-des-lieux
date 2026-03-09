@@ -83,3 +83,41 @@ export function getHeatingTypeLabel(type: string | null): string {
   };
   return labels[type] ?? type;
 }
+
+/**
+ * Formats AI summary text into structured HTML with headings and bullet lists.
+ * Mirrors the React rendering logic used in InspectionReportPreview / ReportRoomSection.
+ */
+export function formatAiSummaryHtml(text: string): string {
+  const blocks = text.split(/\n\s*\n/).filter((b) => b.trim());
+
+  return blocks
+    .map((block) => {
+      const lines = block.split('\n').filter((l) => l.trim());
+      if (lines.length === 0) return '';
+
+      const heading = lines[0].trim().endsWith(':') ? lines[0].trim() : null;
+      const bulletLines = heading ? lines.slice(1) : lines;
+
+      let html = '';
+      if (heading) {
+        html += `<div class="ai-summary-heading">${escapeHtml(heading)}</div>`;
+      }
+      if (bulletLines.length > 0) {
+        const isBulletList = bulletLines.some((l) => /^\s*-\s/.test(l));
+        if (isBulletList) {
+          html += '<ul class="ai-summary-list">';
+          for (const line of bulletLines) {
+            html += `<li>${escapeHtml(line.replace(/^\s*-\s*/, ''))}</li>`;
+          }
+          html += '</ul>';
+        } else {
+          for (const line of bulletLines) {
+            html += `<p class="ai-summary-paragraph">${escapeHtml(line)}</p>`;
+          }
+        }
+      }
+      return html;
+    })
+    .join('');
+}
