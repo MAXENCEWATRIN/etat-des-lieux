@@ -31,8 +31,24 @@ import { useProperty } from '@features/properties';
 import { FurnitureItemsList } from '@features/furniture/components/FurnitureItemsList';
 import { usePropertyFurniture } from '@features/furniture/hooks/usePropertyFurniture';
 import { furnitureApi } from '@features/furniture/api/furniture.api';
+import { ROOM_TYPE_CONFIGS } from '@shared/constants/room-types';
 import type { FinalizeRoomResponse, ApplyElementAction } from '@shared/types/room-detail.types';
 import type { FurnitureCandidate } from '@shared/types/furniture.types';
+
+function getRoomTypeAndIndex(roomName: string): { roomType: string; roomIndex: number } {
+  // Extract trailing number: "Chambre 2" → number=2, baseName="Chambre"
+  const trailingMatch = /^(.+?)\s+(\d+)$/.exec(roomName.trim());
+  const baseName = trailingMatch ? trailingMatch[1].trim() : roomName.trim();
+  const roomIndex = trailingMatch ? parseInt(trailingMatch[2], 10) - 1 : 0;
+
+  // Match base name to ROOM_TYPE_CONFIGS label (case-insensitive, accent-insensitive)
+  const normalize = (s: string) =>
+    s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const normalizedBase = normalize(baseName);
+  const config = ROOM_TYPE_CONFIGS.find((c) => normalize(c.label) === normalizedBase);
+
+  return { roomType: config?.key ?? baseName, roomIndex };
+}
 
 export function RoomDetailPage() {
   const { inspectionId, roomId } = useParams<{ inspectionId: string; roomId: string }>();
@@ -302,6 +318,12 @@ export function RoomDetailPage() {
             inspectionId={inspectionId!}
             roomId={roomId!}
             readonly={!canModifyContent}
+            expectedItems={(() => {
+              const { roomType, roomIndex } = getRoomTypeAndIndex(name);
+              return propertyFurniture.filter(
+                (item) => item.roomType === roomType && item.roomIndex === roomIndex,
+              );
+            })()}
           />
         </div>
       )}

@@ -13,7 +13,7 @@ import {
   FURNITURE_CATEGORY_MAP,
   FURNITURE_CONDITION_LABELS,
 } from '@shared/constants/furniture-categories';
-import type { FurnitureCondition, FurnitureAssessmentWithDetails } from '@shared/types/furniture.types';
+import type { FurnitureCondition, FurnitureAssessmentWithDetails, PropertyFurnitureItem } from '@shared/types/furniture.types';
 import { useRoomFurnitureAssessments } from '../hooks/useRoomFurnitureAssessments';
 import { useUpsertFurnitureAssessment } from '../hooks/useFurnitureMutations';
 import { FurnitureConditionBadge } from './FurnitureConditionBadge';
@@ -31,6 +31,7 @@ interface FurnitureItemsListProps {
   inspectionId: string;
   roomId: string;
   readonly?: boolean;
+  expectedItems?: PropertyFurnitureItem[];
 }
 
 interface AssessmentRowProps {
@@ -158,6 +159,7 @@ export function FurnitureItemsList({
   inspectionId,
   roomId,
   readonly = false,
+  expectedItems = [],
 }: FurnitureItemsListProps) {
   const { data: assessments = [], isLoading } = useRoomFurnitureAssessments(
     inspectionId,
@@ -173,7 +175,28 @@ export function FurnitureItemsList({
     );
   }
 
-  if (assessments.length === 0) {
+  // Merge assessments with expected items that have no assessment yet
+  const assessedItemIds = new Set(assessments.map((a) => a.furnitureItemId));
+  const virtualAssessments: FurnitureAssessmentWithDetails[] = expectedItems
+    .filter((item) => !assessedItemIds.has(item.id))
+    .map((item) => ({
+      id: `expected-${item.id}`,
+      furnitureItemId: item.id,
+      inspectionId,
+      roomId,
+      observedQuantity: item.expectedQuantity,
+      condition: 'NON_VERIFIE' as FurnitureCondition,
+      comment: null,
+      categoryCode: item.categoryCode,
+      categoryLabel: item.categoryLabel,
+      itemCode: item.itemCode,
+      itemLabel: item.itemLabel || item.customLabel || '',
+      expectedQuantity: item.expectedQuantity,
+    }));
+
+  const allAssessments = [...assessments, ...virtualAssessments];
+
+  if (allAssessments.length === 0) {
     return (
       <p className="text-sm text-muted-foreground py-2">
         Aucun objet mobilier configuré pour cette pièce.
@@ -183,7 +206,7 @@ export function FurnitureItemsList({
 
   // Group by categoryCode preserving FURNITURE_CATEGORY_CONFIGS order
   const grouped = new Map<string, FurnitureAssessmentWithDetails[]>();
-  for (const assessment of assessments) {
+  for (const assessment of allAssessments) {
     const key = assessment.categoryCode;
     const existing = grouped.get(key);
     if (existing) {

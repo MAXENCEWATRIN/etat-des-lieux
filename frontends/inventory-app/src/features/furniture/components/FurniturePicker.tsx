@@ -64,6 +64,7 @@ function CategorySection({
   onRemoveCustom,
 }: CategorySectionProps) {
   const [customLabel, setCustomLabel] = useState('');
+  const [isExpanded, setIsExpanded] = useState(selectedItems.length > 0);
   const categoryConfig = FURNITURE_CATEGORY_MAP[category.code];
   const CategoryIcon = categoryConfig?.Icon ?? Package;
 
@@ -77,47 +78,135 @@ function CategorySection({
     setCustomLabel('');
   };
 
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide pt-1">
-        <CategoryIcon className="h-3.5 w-3.5" />
-        {category.label}
-      </div>
+  const selectedCount = selectedItems.length;
 
-      <div className="space-y-1">
-        {category.items.map((catalogItem) => {
-          const selected = getSelectedItem(catalogItem.id);
-          return (
-            <div
-              key={catalogItem.id}
-              className={cn(
-                'flex items-center gap-2 rounded-md border px-2.5 py-1.5 transition-colors',
-                selected
-                  ? 'border-primary/40 bg-primary/5'
-                  : 'border-transparent bg-muted/40 hover:bg-muted/70',
-              )}
-            >
-              <input
-                type="checkbox"
-                id={`${buildRoomKey(roomType, roomIndex)}-${catalogItem.id}`}
-                checked={!!selected}
-                onChange={(e) => onToggleItem(catalogItem, e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-border cursor-pointer"
-              />
-              <label
-                htmlFor={`${buildRoomKey(roomType, roomIndex)}-${catalogItem.id}`}
-                className="flex-1 text-sm cursor-pointer select-none"
+  return (
+    <div className="rounded-md border border-border overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setIsExpanded((v) => !v)}
+        className="w-full flex items-center gap-1.5 px-2.5 py-1.5 bg-muted/20 hover:bg-muted/40 transition-colors text-left"
+      >
+        <CategoryIcon className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+        <span className="flex-1 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {category.label}
+        </span>
+        {selectedCount > 0 && (
+          <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+            {selectedCount}
+          </Badge>
+        )}
+        {isExpanded ? (
+          <ChevronUp className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+        ) : (
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+        )}
+      </button>
+
+      {isExpanded && (
+        <div className="space-y-1 px-2.5 pb-2 pt-1">
+          {category.items.map((catalogItem) => {
+            const selected = getSelectedItem(catalogItem.id);
+            return (
+              <div
+                key={catalogItem.id}
+                className={cn(
+                  'flex items-center gap-2 rounded-md border px-2.5 py-1.5 transition-colors',
+                  selected
+                    ? 'border-primary/40 bg-primary/5'
+                    : 'border-transparent bg-muted/40 hover:bg-muted/70',
+                )}
               >
-                {catalogItem.label}
-              </label>
-              {selected && (
+                <input
+                  type="checkbox"
+                  id={`${buildRoomKey(roomType, roomIndex)}-${catalogItem.id}`}
+                  checked={!!selected}
+                  onChange={(e) => onToggleItem(catalogItem, e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-border cursor-pointer"
+                />
+                <label
+                  htmlFor={`${buildRoomKey(roomType, roomIndex)}-${catalogItem.id}`}
+                  className="flex-1 text-sm cursor-pointer select-none"
+                >
+                  {catalogItem.label}
+                </label>
+                {selected && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onQuantityChange(
+                          catalogItem.id,
+                          Math.max(1, (selected.expectedQuantity ?? 1) - 1),
+                        )
+                      }
+                      className="h-5 w-5 rounded border border-border bg-background text-xs font-bold hover:bg-muted flex items-center justify-center"
+                    >
+                      -
+                    </button>
+                    <span className="w-5 text-center text-xs font-medium">
+                      {selected.expectedQuantity ?? 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onQuantityChange(
+                          catalogItem.id,
+                          (selected.expectedQuantity ?? 1) + 1,
+                        )
+                      }
+                      className="h-5 w-5 rounded border border-border bg-background text-xs font-bold hover:bg-muted flex items-center justify-center"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Custom item for this category */}
+          <div className="flex items-center gap-1.5 mt-1">
+            <Input
+              value={customLabel}
+              onChange={(e) => setCustomLabel(e.target.value)}
+              placeholder="Objet personnalise..."
+              className="h-7 text-xs"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddCustom();
+                }
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 px-2"
+              onClick={handleAddCustom}
+              disabled={!customLabel.trim()}
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+
+          {/* Show custom items already added */}
+          {selectedItems
+            .filter((i) => !i.catalogItemId && i.customLabel)
+            .map((customItem, idx) => (
+              <div
+                key={`custom-${idx}`}
+                className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5"
+              >
+                <span className="flex-1 text-sm italic">{customItem.customLabel}</span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() =>
                       onQuantityChange(
-                        catalogItem.id,
-                        Math.max(1, (selected.expectedQuantity ?? 1) - 1),
+                        `custom-${customItem.customLabel}-${idx}`,
+                        Math.max(1, (customItem.expectedQuantity ?? 1) - 1),
                       )
                     }
                     className="h-5 w-5 rounded border border-border bg-background text-xs font-bold hover:bg-muted flex items-center justify-center"
@@ -125,14 +214,14 @@ function CategorySection({
                     -
                   </button>
                   <span className="w-5 text-center text-xs font-medium">
-                    {selected.expectedQuantity ?? 1}
+                    {customItem.expectedQuantity ?? 1}
                   </span>
                   <button
                     type="button"
                     onClick={() =>
                       onQuantityChange(
-                        catalogItem.id,
-                        (selected.expectedQuantity ?? 1) + 1,
+                        `custom-${customItem.customLabel}-${idx}`,
+                        (customItem.expectedQuantity ?? 1) + 1,
                       )
                     }
                     className="h-5 w-5 rounded border border-border bg-background text-xs font-bold hover:bg-muted flex items-center justify-center"
@@ -140,86 +229,18 @@ function CategorySection({
                     +
                   </button>
                 </div>
-              )}
-            </div>
-          );
-        })}
-
-        {/* Custom item for this category */}
-        <div className="flex items-center gap-1.5 mt-1">
-          <Input
-            value={customLabel}
-            onChange={(e) => setCustomLabel(e.target.value)}
-            placeholder="Objet personnalise..."
-            className="h-7 text-xs"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                handleAddCustom();
-              }
-            }}
-          />
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-7 px-2"
-            onClick={handleAddCustom}
-            disabled={!customLabel.trim()}
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-
-        {/* Show custom items already added */}
-        {selectedItems
-          .filter((i) => !i.catalogItemId && i.customLabel)
-          .map((customItem, idx) => (
-            <div
-              key={`custom-${idx}`}
-              className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5"
-            >
-              <span className="flex-1 text-sm italic">{customItem.customLabel}</span>
-              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    onQuantityChange(
-                      `custom-${customItem.customLabel}-${idx}`,
-                      Math.max(1, (customItem.expectedQuantity ?? 1) - 1),
-                    )
-                  }
-                  className="h-5 w-5 rounded border border-border bg-background text-xs font-bold hover:bg-muted flex items-center justify-center"
+                  onClick={() => onRemoveCustom(customItem.customLabel!, idx)}
+                  className="text-muted-foreground hover:text-destructive"
+                  aria-label="Supprimer"
                 >
-                  -
-                </button>
-                <span className="w-5 text-center text-xs font-medium">
-                  {customItem.expectedQuantity ?? 1}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onQuantityChange(
-                      `custom-${customItem.customLabel}-${idx}`,
-                      (customItem.expectedQuantity ?? 1) + 1,
-                    )
-                  }
-                  className="h-5 w-5 rounded border border-border bg-background text-xs font-bold hover:bg-muted flex items-center justify-center"
-                >
-                  +
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={() => onRemoveCustom(customItem.customLabel!, idx)}
-                className="text-muted-foreground hover:text-destructive"
-                aria-label="Supprimer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-      </div>
+            ))}
+        </div>
+      )}
     </div>
   );
 }
