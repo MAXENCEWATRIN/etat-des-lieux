@@ -12,6 +12,9 @@ import {
   ELEMENT_REFERENCE_REPOSITORY,
   IPropertyRepository,
   PROPERTY_REPOSITORY,
+  IFurnitureItemRepository,
+  FURNITURE_ITEM_REPOSITORY,
+  FurnitureAssessmentWithRefs,
 } from '../../../domain/repositories';
 import { InspectionId, PropertyId } from '../../../domain/identifiers';
 import { InspectionNotFoundException } from '../../../domain/exceptions';
@@ -46,6 +49,16 @@ export interface InspectionReportPhoto360Dto {
   thumbnailUrl: string | null;
 }
 
+export interface InspectionReportFurnitureItemDto {
+  furnitureItemId: string;
+  label: string;
+  categoryLabel: string;
+  expectedQuantity: number;
+  observedQuantity: number;
+  condition: string;
+  comment: string | null;
+}
+
 export interface InspectionReportRoomDto {
   id: string;
   name: string;
@@ -53,6 +66,7 @@ export interface InspectionReportRoomDto {
   enrichedConsolidationText: string | null;
   photos360: InspectionReportPhoto360Dto[];
   elementsByNature: InspectionReportElementsByNatureDto[];
+  furnitureItems?: InspectionReportFurnitureItemDto[];
 }
 
 export interface InspectionReportDto {
@@ -77,6 +91,8 @@ export class GetInspectionReportHandler
     private readonly elementReferenceRepository: IElementReferenceRepository,
     @Inject(PROPERTY_REPOSITORY)
     private readonly propertyRepository: IPropertyRepository,
+    @Inject(FURNITURE_ITEM_REPOSITORY)
+    private readonly furnitureItemRepository: IFurnitureItemRepository,
     @Inject(DRIZZLE_DB)
     private readonly db: NodePgDatabase<typeof schema>,
   ) {}
@@ -142,6 +158,21 @@ export class GetInspectionReportHandler
       }
     }
 
+    // Load furniture assessments if property is furnished
+    const assessmentsByRoom = new Map<string, FurnitureAssessmentWithRefs[]>();
+    if (property?.isFurnished) {
+      const sortedRoomValues = Array.from(inspection.rooms.values());
+      for (const room of sortedRoomValues) {
+        const assessments = await this.furnitureItemRepository.findAssessments(
+          query.inspectionId,
+          room.id.value,
+        );
+        if (assessments.length > 0) {
+          assessmentsByRoom.set(room.id.value, assessments);
+        }
+      }
+    }
+
     // Build rooms sorted by orderIndex
     const sortedRooms = Array.from(inspection.rooms.values()).sort(
       (a, b) => a.orderIndex - b.orderIndex,
@@ -196,6 +227,20 @@ export class GetInspectionReportHandler
         }
       }
 
+      // Build furniture items for this room
+      const roomAssessments = assessmentsByRoom.get(room.id.value);
+      const furnitureItems: InspectionReportFurnitureItemDto[] | undefined = roomAssessments?.map(
+        (a) => ({
+          furnitureItemId: a.furnitureItemId,
+          label: a.itemLabel || '',
+          categoryLabel: a.categoryLabel,
+          expectedQuantity: a.expectedQuantity,
+          observedQuantity: a.observedQuantity,
+          condition: a.condition,
+          comment: a.comment,
+        }),
+      );
+
       return {
         id: room.id.value,
         name: room.name,
@@ -203,6 +248,7 @@ export class GetInspectionReportHandler
         enrichedConsolidationText: room.enrichedConsolidationText ?? room.consolidationText,
         photos360,
         elementsByNature,
+        furnitureItems: furnitureItems && furnitureItems.length > 0 ? furnitureItems : undefined,
       };
     });
 

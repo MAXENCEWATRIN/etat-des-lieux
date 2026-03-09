@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ILlmAgentService, AgentContext, AgentResult, AgentToolCall, ElementCandidate } from './llm-agent.interface';
-import { AGENT_TOOLS, ROOM_CONSOLIDATION_TOOLS, OpenAIToolDefinition } from './llm-agent-tool-definitions';
+import { ILlmAgentService, AgentContext, AgentResult, AgentToolCall, ElementCandidate, FurnitureCandidate } from './llm-agent.interface';
+import { AGENT_TOOLS, OpenAIToolDefinition, buildRoomConsolidationTools } from './llm-agent-tool-definitions';
 import { buildAgentSystemPrompt, buildRoomConsolidationSystemPrompt } from './llm-agent.prompt';
 import {
   RoomToolExecutor,
@@ -72,12 +72,18 @@ export class OpenAILlmAgentService implements ILlmAgentService {
 
   async consolidateRoom(rawText: string, context: AgentContext): Promise<AgentResult> {
     const systemPrompt = buildRoomConsolidationSystemPrompt(context);
-    return this.runAgentLoop(rawText, systemPrompt, ROOM_CONSOLIDATION_TOOLS, context);
+    const tools = buildRoomConsolidationTools(
+      Array.isArray(context.furnitureItems) && context.furnitureItems.length > 0,
+    );
+    return this.runAgentLoop(rawText, systemPrompt, tools, context);
   }
 
   async consolidateRoomDryRun(rawText: string, context: AgentContext): Promise<AgentResult> {
     const systemPrompt = buildRoomConsolidationSystemPrompt(context);
-    return this.runAgentLoopDryRun(rawText, systemPrompt, ROOM_CONSOLIDATION_TOOLS, context);
+    const tools = buildRoomConsolidationTools(
+      Array.isArray(context.furnitureItems) && context.furnitureItems.length > 0,
+    );
+    return this.runAgentLoopDryRun(rawText, systemPrompt, tools, context);
   }
 
   private async runAgentLoopDryRun(
@@ -92,6 +98,7 @@ export class OpenAILlmAgentService implements ILlmAgentService {
     ];
     const allToolCalls: AgentToolCall[] = [];
     const elementCandidates: ElementCandidate[] = [];
+    const furnitureCandidates: FurnitureCandidate[] = [];
     let candidateCounter = 0;
 
     for (let i = 0; i < this.maxIterations; i++) {
@@ -162,9 +169,51 @@ export class OpenAILlmAgentService implements ILlmAgentService {
               content: JSON.stringify(fakeResult),
             });
 
-            this.logger.debug(`Dry-run captured candidate: ${tempId} [${natureCode}/${typeCode}]`);
+            this.logger.debug(`Dry-run captured element candidate: ${tempId} [${natureCode}/${typeCode}]`);
+          } else if (toolCall.function.name === 'create_furniture_assessment') {
+            // Dry-run: capture as furniture candidate, do NOT persist
+            candidateCounter++;
+            const tempId = `furniture-candidate-${candidateCounter}`;
+            const furnitureItemLabel = typeof parsedArgs.itemLabel === 'string' ? parsedArgs.itemLabel : '';
+            const categoryCode = typeof parsedArgs.categoryCode === 'string' ? parsedArgs.categoryCode : '';
+            const observedQuantity = typeof parsedArgs.observedQuantity === 'number' ? parsedArgs.observedQuantity : 0;
+            const condition = typeof parsedArgs.condition === 'string' ? parsedArgs.condition : 'NON_VERIFIE';
+            const comment = typeof parsedArgs.comment === 'string' ? parsedArgs.comment : '';
+
+            const furnitureCandidate: FurnitureCandidate = {
+              tempId,
+              furnitureItemLabel,
+              categoryCode,
+              observedQuantity,
+              condition,
+              comment,
+            };
+            furnitureCandidates.push(furnitureCandidate);
+
+            const fakeFurnitureResult = {
+              assessmentId: tempId,
+              furnitureItemLabel,
+              categoryCode,
+              observedQuantity,
+              condition,
+              comment,
+            };
+
+            allToolCalls.push({
+              toolName: toolCall.function.name,
+              arguments: parsedArgs,
+              result: fakeFurnitureResult,
+            });
+
+            messages.push({
+              role: 'tool',
+              tool_call_id: toolCall.id,
+              content: JSON.stringify(fakeFurnitureResult),
+            });
+
+            this.logger.debug(`Dry-run captured furniture candidate: ${tempId} [${categoryCode}] ${furnitureItemLabel}`);
           } else {
-            // Non-element tools: execute normally (shouldn't happen in consolidation mode)
+            // Other tools: execute normally (shouldn't happen in consolidation mode)
             const result = await this.executeToolCall(toolCall.function.name, parsedArgs, context);
             allToolCalls.push({ toolName: toolCall.function.name, arguments: parsedArgs, result });
             messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
@@ -175,14 +224,16 @@ export class OpenAILlmAgentService implements ILlmAgentService {
         const deduplicated = this.deduplicateCandidates(elementCandidates);
 
         this.logger.log(
-          `Agent dry-run completed in ${i + 1} iteration(s), ${elementCandidates.length} raw candidate(s), ` +
-            `${deduplicated.length} after dedup, ${response.usage?.total_tokens ?? 0} tokens`,
+          `Agent dry-run completed in ${i + 1} iteration(s), ${elementCandidates.length} raw element candidate(s), ` +
+            `${deduplicated.length} after dedup, ${furnitureCandidates.length} furniture candidate(s), ` +
+            `${response.usage?.total_tokens ?? 0} tokens`,
         );
 
         return {
           reformulatedText,
           toolCalls: allToolCalls,
           elementCandidates: deduplicated,
+          furnitureCandidates,
           provider: `openai/${this.model}`,
           tokensUsed: response.usage?.total_tokens,
         };
@@ -195,6 +246,7 @@ export class OpenAILlmAgentService implements ILlmAgentService {
       reformulatedText: rawText,
       toolCalls: allToolCalls,
       elementCandidates: deduplicated,
+      furnitureCandidates,
       provider: `openai/${this.model}`,
     };
   }

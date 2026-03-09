@@ -27,3 +27,19 @@ export {
   type ElementNatureRef,
   type ElementTypeRef,
 } from './element-reference.repository.interface';
+
+export {
+  IFurnitureReferenceRepository,
+  FURNITURE_REFERENCE_REPOSITORY,
+  type FurnitureCategoryRef,
+  type FurnitureCatalogItemRef,
+} from './furniture-reference.repository.interface';
+
+export {
+  IFurnitureItemRepository,
+  FURNITURE_ITEM_REPOSITORY,
+  type PropertyFurnitureItem,
+  type FurnitureAssessment,
+  type FurnitureAssessmentWithRefs,
+  type NewFurnitureItem,
+} from './furniture-item.repository.interface';

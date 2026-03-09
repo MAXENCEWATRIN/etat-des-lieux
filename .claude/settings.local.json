@@ -34,7 +34,15 @@
       "Bash(rm:*)",
       "Bash(npm run:*)",
       "Bash(xargs grep:*)",
-      "Bash(npx drizzle-kit:*)"
+      "Bash(npx drizzle-kit:*)",
+      "Bash(PGPASSWORD=inventory_secret psql:*)",
+      "Bash(docker ps:*)",
+      "Bash(docker exec:*)",
+      "Bash(ls:*)",
+      "Bash(base64:*)",
+      "Bash(node:*)",
+      "Bash(python3:*)",
+      "Bash(cmd:*)"
     ]
   }
 }

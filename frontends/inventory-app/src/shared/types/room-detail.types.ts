@@ -1,4 +1,5 @@
 import type { RoomElement } from './element.types';
+import type { FurnitureCandidate } from './furniture.types';
 
 export type RoomStatus = 'OPEN' | 'AI_PROCESSING' | 'REVIEWED' | 'FROZEN';
 
@@ -57,6 +58,7 @@ export interface FinalizeRoomResponse {
   consolidationText: string;
   candidates: ElementCandidate[];
   existingElements: ExistingElementSummary[];
+  furnitureCandidates?: FurnitureCandidate[];
 }
 
 export interface ApplyElementAction {

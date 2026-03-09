@@ -6,7 +6,9 @@ import {
   IsOptional,
   IsUUID,
   IsArray,
+  IsBoolean,
   IsIn,
+  ValidateIf,
   ValidateNested,
   Min,
   MaxLength,
@@ -122,6 +124,10 @@ export class CreatePropertyDto {
   @ApiPropertyOptional({ description: 'Keys and badges', type: [KeySetDto] })
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => KeySetDto)
   keySets?: KeySetDto[];
+
+  @ApiPropertyOptional({ description: 'Whether the property is furnished' })
+  @IsOptional() @IsBoolean()
+  isFurnished?: boolean;
 }
 
 export class UpdatePropertyDto {
@@ -200,6 +206,46 @@ export class UpdatePropertyDto {
   @ApiPropertyOptional({ description: 'Keys and badges', type: [KeySetDto] })
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => KeySetDto)
   keySets?: KeySetDto[];
+
+  @ApiPropertyOptional({ description: 'Whether the property is furnished' })
+  @IsOptional() @IsBoolean()
+  isFurnished?: boolean;
+}
+
+export class FurnitureItemDto {
+  @ApiProperty({ description: 'Room type key (e.g. SALON, CUISINE)' })
+  @IsString()
+  @IsNotEmpty()
+  roomType!: string;
+
+  @ApiProperty({ description: 'Room index (0-based, for properties with multiple rooms of same type)', minimum: 0 })
+  @IsNumber()
+  @Min(0)
+  roomIndex!: number;
+
+  @ApiPropertyOptional({ description: 'Catalog item ID (UUID). Required if no customLabel.' })
+  @ValidateIf((o) => !o.customLabel)
+  @IsUUID()
+  catalogItemId?: string;
+
+  @ApiPropertyOptional({ description: 'Custom label for non-catalog items. Required if no catalogItemId.' })
+  @ValidateIf((o) => !o.catalogItemId)
+  @IsString()
+  @IsNotEmpty()
+  customLabel?: string;
+
+  @ApiProperty({ description: 'Expected quantity (must be >= 1)', minimum: 1 })
+  @IsNumber()
+  @Min(1)
+  expectedQuantity!: number;
+}
+
+export class SavePropertyFurnitureDto {
+  @ApiProperty({ type: [FurnitureItemDto], description: 'List of furniture items for this property' })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => FurnitureItemDto)
+  items!: FurnitureItemDto[];
 }
 
 export class PropertyResponseDto {
@@ -249,6 +295,9 @@ export class PropertyResponseDto {
 
   @ApiPropertyOptional({ description: 'Keys and badges' })
   keySets!: KeySet[];
+
+  @ApiProperty({ description: 'Whether the property is furnished' })
+  isFurnished!: boolean;
 
   @ApiProperty({ description: 'Last update date' })
   updatedAt!: Date;

@@ -10,8 +10,12 @@ import {
   ELEMENT_REPOSITORY,
   IElementReferenceRepository,
   ELEMENT_REFERENCE_REPOSITORY,
+  IPropertyRepository,
+  PROPERTY_REPOSITORY,
+  IFurnitureItemRepository,
+  FURNITURE_ITEM_REPOSITORY,
 } from '../../../domain/repositories';
-import { InspectionId, RoomId } from '../../../domain/identifiers';
+import { InspectionId, RoomId, PropertyId } from '../../../domain/identifiers';
 import { InspectionNotFoundException } from '../../../domain/exceptions';
 import { RoomStatus } from '../../../domain/value-objects';
 import {
@@ -19,8 +23,24 @@ import {
   LLM_AGENT_SERVICE,
   AgentContext,
   ElementCandidate,
+  FurnitureCandidate,
 } from '../../../infrastructure/services/llm-agent/llm-agent.interface';
 import { ValidationException } from '@inventory-poc/ddd-building-blocks';
+
+/**
+ * Derives a normalized room type key from a room name.
+ * Matches the convention used when saving furniture items (roomType field).
+ * Examples: "Salon" -> "SALON", "Chambre 1" -> "CHAMBRE", "Salle de bain" -> "SALLE_DE_BAIN"
+ */
+function getRoomTypeFromName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // strip accents
+    .toUpperCase()
+    .trim()
+    .replace(/\s+\d+$/, '') // remove trailing number ("Chambre 1" -> "CHAMBRE")
+    .replace(/\s+/g, '_'); // spaces to underscores
+}
 
 export interface FinalizeRoomExistingElement {
   id: string;
@@ -36,6 +56,7 @@ export interface FinalizeRoomResult {
   consolidationText: string;
   candidates: ElementCandidate[];
   existingElements: FinalizeRoomExistingElement[];
+  furnitureCandidates?: FurnitureCandidate[];
 }
 
 @CommandHandler(FinalizeRoomCommand)
@@ -53,6 +74,10 @@ export class FinalizeRoomHandler
     private readonly elementRepository: IElementRepository,
     @Inject(ELEMENT_REFERENCE_REPOSITORY)
     private readonly elementReferenceRepository: IElementReferenceRepository,
+    @Inject(PROPERTY_REPOSITORY)
+    private readonly propertyRepository: IPropertyRepository,
+    @Inject(FURNITURE_ITEM_REPOSITORY)
+    private readonly furnitureItemRepository: IFurnitureItemRepository,
     @Inject(LLM_AGENT_SERVICE)
     private readonly llmAgentService: ILlmAgentService,
   ) {}
@@ -98,7 +123,38 @@ export class FinalizeRoomHandler
       `Room ${command.roomId} transitioned to AI_PROCESSING (${roomDescriptions.length} audio segment(s))`,
     );
 
-    // 4. Load available element natures/types for agent context
+    // 4. Load property to check isFurnished
+    const property = await this.propertyRepository.findById(
+      PropertyId.fromString(inspection.propertyId.value),
+    );
+
+    // 4b. If furnished, load furniture items for this room type
+    let furnitureItemsForContext: Array<{ itemLabel: string; categoryLabel: string; expectedQuantity: number }> = [];
+    if (property?.isFurnished) {
+      const roomType = getRoomTypeFromName(room.name);
+      const allFurnitureItems = await this.furnitureItemRepository.findByProperty(
+        inspection.propertyId.value,
+      );
+      // Determine roomIndex from room name (trailing number, 0-based: "Chambre 1" -> 0, "Chambre 2" -> 1)
+      const trailingNumberMatch = /\s+(\d+)$/.exec(room.name);
+      const roomIndex = trailingNumberMatch ? parseInt(trailingNumberMatch[1], 10) - 1 : 0;
+
+      const matchingItems = allFurnitureItems.filter(
+        (item) => item.roomType === roomType && item.roomIndex === roomIndex,
+      );
+
+      furnitureItemsForContext = matchingItems.map((item) => ({
+        itemLabel: item.itemLabel || item.customLabel || '',
+        categoryLabel: item.categoryLabel,
+        expectedQuantity: item.expectedQuantity,
+      }));
+
+      this.logger.log(
+        `Furnished property: found ${furnitureItemsForContext.length} furniture item(s) for room type "${roomType}" index ${roomIndex}`,
+      );
+    }
+
+    // 5. Load available element natures/types for agent context
     const natures = await this.elementReferenceRepository.findAllNatures();
     const typesGrouped = await this.elementReferenceRepository.findAllTypesGroupedByNature();
 
@@ -111,7 +167,7 @@ export class FinalizeRoomHandler
       };
     });
 
-    // 5. Load existing manually-created elements for conflict detection
+    // 6. Load existing manually-created elements for conflict detection
     const existingElements = await this.elementRepository.findByInspectionAndRoom(
       command.inspectionId,
       command.roomId,
@@ -133,7 +189,7 @@ export class FinalizeRoomHandler
       };
     });
 
-    // 6. Run AI consolidation in DRY-RUN mode (no elements persisted)
+    // 7. Run AI consolidation in DRY-RUN mode (no elements persisted)
     try {
       const concatenatedTranscriptions = roomDescriptions
         .map((d, idx) => `[Segment ${idx + 1}]\n${d.rawTranscription}`)
@@ -151,6 +207,7 @@ export class FinalizeRoomHandler
         roomName: room.name,
         existingRooms,
         availableNatures,
+        furnitureItems: furnitureItemsForContext.length > 0 ? furnitureItemsForContext : undefined,
       };
 
       const agentResult = await this.llmAgentService.consolidateRoomDryRun(
@@ -170,6 +227,7 @@ export class FinalizeRoomHandler
         consolidationText,
         candidates: agentResult.elementCandidates ?? [],
         existingElements: existingElementDtos,
+        furnitureCandidates: agentResult.furnitureCandidates,
       };
     } catch (aiError) {
       // Rollback: reset room to OPEN

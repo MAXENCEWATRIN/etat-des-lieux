@@ -55,9 +55,10 @@ export function PropertyForm({
     digicode: property?.digicode || '',
     buildingNumber: property?.buildingNumber || '',
     ownerName: property?.ownerName || '',
+    isFurnished: property?.isFurnished ?? false,
   });
 
-  const handleChange = (field: keyof CreatePropertyInput, value: string | number) => {
+  const handleChange = (field: keyof CreatePropertyInput, value: string | number | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -228,6 +229,22 @@ export function PropertyForm({
               </AccordionContent>
             </AccordionItem>
           </Accordion>
+
+          <div className="flex items-center gap-3 pt-1">
+            <input
+              type="checkbox"
+              id="isFurnished"
+              checked={formData.isFurnished ?? false}
+              onChange={(e) => handleChange('isFurnished', e.target.checked)}
+              className="h-4 w-4 rounded border-border cursor-pointer"
+            />
+            <Label htmlFor="isFurnished" className="cursor-pointer font-normal">
+              Bien meublé
+            </Label>
+            {formData.isFurnished && (
+              <Badge variant="secondary" className="text-xs">Meublé</Badge>
+            )}
+          </div>
         </CardContent>
         <CardFooter className="flex justify-end gap-2">
           {onCancel && (

@@ -7,3 +7,7 @@ export * from './element-natures.schema';
 export * from './element-types.schema';
 export * from './elements.schema';
 export * from './element-photos.schema';
+export * from './furniture-categories.schema';
+export * from './furniture-catalog-items.schema';
+export * from './property-furniture-items.schema';
+export * from './furniture-assessments.schema';

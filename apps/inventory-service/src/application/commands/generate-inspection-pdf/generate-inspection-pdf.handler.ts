@@ -13,6 +13,9 @@ import {
   ELEMENT_REPOSITORY,
   IElementReferenceRepository,
   ELEMENT_REFERENCE_REPOSITORY,
+  IFurnitureItemRepository,
+  FURNITURE_ITEM_REPOSITORY,
+  FurnitureAssessmentWithRefs,
 } from '../../../domain/repositories';
 import { InspectionId } from '../../../domain/identifiers';
 import { InspectionNotFoundException } from '../../../domain/exceptions';
@@ -23,6 +26,7 @@ import {
   PdfRoomData,
   PdfNatureGroup,
   PdfElementData,
+  PdfFurnitureItemData,
   AgencyInfo,
   TenantInfo,
 } from '../../../infrastructure/services/pdf';
@@ -59,6 +63,8 @@ export class GenerateInspectionPdfHandler
     private readonly elementRepository: IElementRepository,
     @Inject(ELEMENT_REFERENCE_REPOSITORY)
     private readonly elementReferenceRepository: IElementReferenceRepository,
+    @Inject(FURNITURE_ITEM_REPOSITORY)
+    private readonly furnitureItemRepository: IFurnitureItemRepository,
     @Inject(PDF_SERVICE)
     private readonly pdfService: IPdfService,
     @Inject(DRIZZLE_DB)
@@ -116,6 +122,20 @@ export class GenerateInspectionPdfHandler
       }
     }
 
+    // Load furniture assessments if property is furnished
+    const furnitureByRoom = new Map<string, FurnitureAssessmentWithRefs[]>();
+    if (property.isFurnished) {
+      for (const room of inspection.rooms.values()) {
+        const assessments = await this.furnitureItemRepository.findAssessments(
+          command.inspectionId,
+          room.id.value,
+        );
+        if (assessments.length > 0) {
+          furnitureByRoom.set(room.id.value, assessments);
+        }
+      }
+    }
+
     // Build room data sorted by orderIndex
     const sortedRooms = Array.from(inspection.rooms.values()).sort(
       (a, b) => a.orderIndex - b.orderIndex,
@@ -164,11 +184,25 @@ export class GenerateInspectionPdfHandler
         }
       }
 
+      // Map furniture assessments for this room
+      const roomFurnitureAssessments = furnitureByRoom.get(room.id.value);
+      const furnitureItems: PdfFurnitureItemData[] | undefined = roomFurnitureAssessments?.map(
+        (a) => ({
+          label: a.itemLabel || '',
+          categoryLabel: a.categoryLabel,
+          expectedQuantity: a.expectedQuantity,
+          observedQuantity: a.observedQuantity,
+          condition: a.condition,
+          comment: a.comment,
+        }),
+      );
+
       return {
         name: room.name,
         orderIndex: room.orderIndex,
         aiSummary: room.enrichedConsolidationText ?? room.consolidationText,
         elementsByNature,
+        furnitureItems: furnitureItems && furnitureItems.length > 0 ? furnitureItems : undefined,
       };
     });
 

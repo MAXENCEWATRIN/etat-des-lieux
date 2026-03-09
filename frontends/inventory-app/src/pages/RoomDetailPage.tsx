@@ -26,7 +26,13 @@ import {
 } from '@features/room-detail/components';
 import { ElementsList, CreateElementDialog } from '@features/elements';
 import { useElementsByNature, useUploadElementPhoto } from '@features/elements';
+import { useInspection } from '@features/inspections';
+import { useProperty } from '@features/properties';
+import { FurnitureItemsList } from '@features/furniture/components/FurnitureItemsList';
+import { usePropertyFurniture } from '@features/furniture/hooks/usePropertyFurniture';
+import { furnitureApi } from '@features/furniture/api/furniture.api';
 import type { FinalizeRoomResponse, ApplyElementAction } from '@shared/types/room-detail.types';
+import type { FurnitureCandidate } from '@shared/types/furniture.types';
 
 export function RoomDetailPage() {
   const { inspectionId, roomId } = useParams<{ inspectionId: string; roomId: string }>();
@@ -43,6 +49,10 @@ export function RoomDetailPage() {
 
   const { data, isLoading, error } = useRoomDetail(inspectionId!, roomId!);
   const { data: elementsByNature = [] } = useElementsByNature(inspectionId!, roomId!);
+  const { data: inspection } = useInspection(inspectionId!);
+  const { data: property } = useProperty(inspection?.propertyId ?? '');
+  const isFurnished = property?.isFurnished ?? false;
+  const { data: propertyFurniture = [] } = usePropertyFurniture(inspection?.propertyId ?? '');
   const finalizeRoom = useFinalizeRoom();
   const cancelRoomFinalize = useCancelRoomFinalize();
   const applyRoomElements = useApplyRoomElements();
@@ -59,13 +69,42 @@ export function RoomDetailPage() {
     }
   };
 
-  const handleApplyElements = async (actions: ApplyElementAction[], consolidationText: string) => {
+  const handleApplyElements = async (
+    actions: ApplyElementAction[],
+    consolidationText: string,
+    furnitureCandidates?: FurnitureCandidate[],
+  ) => {
     try {
       await applyRoomElements.mutateAsync({
         inspectionId: inspectionId!,
         roomId: roomId!,
         payload: { elements: actions, consolidationText },
       });
+
+      // Persist validated furniture candidates as assessments
+      if (furnitureCandidates && furnitureCandidates.length > 0 && isFurnished) {
+        const upsertPromises = furnitureCandidates.map((candidate) => {
+          // Match candidate to a PropertyFurnitureItem by label (case-insensitive)
+          const matchingItem = propertyFurniture.find(
+            (item) =>
+              (item.itemLabel || item.customLabel || '').toLowerCase() ===
+              candidate.furnitureItemLabel.toLowerCase(),
+          );
+          if (!matchingItem) return null;
+          return furnitureApi.upsertAssessment(
+            inspectionId!,
+            roomId!,
+            matchingItem.id,
+            {
+              observedQuantity: candidate.observedQuantity,
+              condition: candidate.condition as import('@shared/types/furniture.types').FurnitureCondition,
+              comment: candidate.comment || undefined,
+            },
+          );
+        });
+        await Promise.allSettled(upsertPromises.filter(Boolean));
+      }
+
       setReviewData(null);
       toast({
         title: 'Piece terminee',
@@ -254,6 +293,19 @@ export function RoomDetailPage() {
         />
       </div>
 
+      {isFurnished && (
+        <div className="space-y-3">
+          <h2 className="text-base font-semibold border-t border-border pt-4">
+            Mobilier
+          </h2>
+          <FurnitureItemsList
+            inspectionId={inspectionId!}
+            roomId={roomId!}
+            readonly={!canModifyContent}
+          />
+        </div>
+      )}
+
       <ConfirmationModal
         isOpen={confirmModal === 'freeze'}
         onClose={() => setConfirmModal(null)}
@@ -272,6 +324,7 @@ export function RoomDetailPage() {
           candidates={reviewData.candidates}
           existingElements={reviewData.existingElements}
           consolidationText={reviewData.consolidationText}
+          furnitureCandidates={reviewData.furnitureCandidates}
           onApply={handleApplyElements}
           isApplying={applyRoomElements.isPending}
         />

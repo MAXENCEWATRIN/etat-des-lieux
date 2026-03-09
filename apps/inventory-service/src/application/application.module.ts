@@ -18,6 +18,8 @@ import { DeleteElementHandler } from './commands/delete-element';
 import { UploadElementPhotoHandler } from './commands/upload-element-photo';
 import { ApplyRoomElementsHandler } from './commands/apply-room-elements';
 import { CancelRoomFinalizeHandler } from './commands/cancel-room-finalize';
+import { SavePropertyFurnitureHandler } from './commands/save-property-furniture';
+import { UpsertFurnitureAssessmentHandler } from './commands/upsert-furniture-assessment';
 
 // Query Handlers
 import { GetInspectionWithHistoryHandler } from './queries/get-inspection-with-history';
@@ -30,6 +32,9 @@ import { GetRoomDetailHandler } from './queries/get-room-detail';
 import { GetInspectionReportHandler } from './queries/get-inspection-report';
 import { GetElementsByRoomHandler } from './queries/get-elements-by-room';
 import { GetElementReferencesHandler } from './queries/get-element-references';
+import { GetFurnitureCatalogHandler } from './queries/get-furniture-catalog';
+import { GetPropertyFurnitureHandler } from './queries/get-property-furniture';
+import { GetRoomFurnitureAssessmentsHandler } from './queries/get-room-furniture-assessments';
 
 const CommandHandlers = [
   CreateInspectionHandler,
@@ -48,6 +53,8 @@ const CommandHandlers = [
   UploadElementPhotoHandler,
   ApplyRoomElementsHandler,
   CancelRoomFinalizeHandler,
+  SavePropertyFurnitureHandler,
+  UpsertFurnitureAssessmentHandler,
 ];
 
 const QueryHandlers = [
@@ -59,6 +66,9 @@ const QueryHandlers = [
   GetInspectionReportHandler,
   GetElementsByRoomHandler,
   GetElementReferencesHandler,
+  GetFurnitureCatalogHandler,
+  GetPropertyFurnitureHandler,
+  GetRoomFurnitureAssessmentsHandler,
 ];
 
 @Module({

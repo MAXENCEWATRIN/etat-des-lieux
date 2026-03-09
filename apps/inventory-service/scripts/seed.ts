@@ -12,6 +12,7 @@ import {
 } from '@aws-sdk/client-s3';
 import * as schema from '../src/infrastructure/persistence/drizzle/schema';
 import { seedElementReferences } from '../src/infrastructure/persistence/drizzle/seed/element-references.seed';
+import { seedFurnitureReferences } from '../src/infrastructure/persistence/drizzle/seed/furniture-references.seed';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool, { schema });
@@ -180,12 +181,20 @@ async function seed() {
   await db.delete(schema.rooms);
   await db.delete(schema.inspections);
   await db.delete(schema.properties);
+  await db.delete(schema.furnitureAssessments);
+  await db.delete(schema.propertyFurnitureItems);
+  await db.delete(schema.furnitureCatalogItems);
+  await db.delete(schema.furnitureCategories);
   await db.delete(schema.elementTypes);
   await db.delete(schema.elementNatures);
 
   // ---- Element References (natures + types) ----
   console.log('Seeding element references...');
   await seedElementReferences(db);
+
+  // ---- Furniture References (categories + catalog items) ----
+  console.log('Seeding furniture references...');
+  await seedFurnitureReferences(db);
 
   // ---- Properties ----
   console.log('Inserting properties...');

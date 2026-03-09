@@ -11,6 +11,12 @@ export interface AgentContext {
     label: string;
     types: Array<{ code: string; label: string }>;
   }>;
+  /** Expected furniture items for the room (furnished properties only) */
+  furnitureItems?: Array<{
+    itemLabel: string;
+    categoryLabel: string;
+    expectedQuantity: number;
+  }>;
 }
 
 export interface AgentToolCall {
@@ -28,12 +34,22 @@ export interface ElementCandidate {
   description: string;
 }
 
+export interface FurnitureCandidate {
+  tempId: string;
+  furnitureItemLabel: string;
+  categoryCode: string;
+  observedQuantity: number;
+  condition: string;
+  comment: string;
+}
+
 export interface AgentResult {
   reformulatedText: string;
   toolCalls: AgentToolCall[];
   provider: string;
   tokensUsed?: number;
   elementCandidates?: ElementCandidate[];
+  furnitureCandidates?: FurnitureCandidate[];
 }
 
 export interface ILlmAgentService {

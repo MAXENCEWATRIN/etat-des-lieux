@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Param,
   Body,
   HttpCode,
@@ -42,6 +43,7 @@ import {
   RoomDetailResponseDto,
   InspectionReportResponseDto,
   ApplyRoomElementsResponseDto,
+  UpsertFurnitureAssessmentDto,
 } from '../dtos/inspection.dto';
 import {
   CreateInspectionCommand,
@@ -54,12 +56,14 @@ import {
   FreezeRoomCommand,
   ApplyRoomElementsCommand,
   CancelRoomFinalizeCommand,
+  UpsertFurnitureAssessmentCommand,
 } from '../../application/commands';
 import {
   GetInspectionWithHistoryQuery,
   GetPropertyInspectionsQuery,
   GetRoomDetailQuery,
   GetInspectionReportQuery,
+  GetRoomFurnitureAssessmentsQuery,
 } from '../../application/queries';
 import { FinalizeRoomResult } from '../../application/commands/finalize-room';
 import { ApplyRoomElementsResult } from '../../application/commands/apply-room-elements';
@@ -352,6 +356,7 @@ export class InspectionsController {
       consolidationText: result.consolidationText,
       candidates: result.candidates,
       existingElements: result.existingElements,
+      furnitureCandidates: result.furnitureCandidates ?? [],
     };
   }
 
@@ -390,6 +395,38 @@ export class InspectionsController {
     );
     const result: ApplyRoomElementsResult = await this.commandBus.execute(command);
     return result;
+  }
+
+  @Get(':inspectionId/rooms/:roomId/furniture')
+  @ApiOperation({ summary: 'Get furniture assessments for a room within an inspection' })
+  @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
+  @ApiParam({ name: 'roomId', description: 'Room ID' })
+  @ApiOkResponse({ description: 'List of furniture assessments with reference data' })
+  @ApiNotFoundResponse({ description: 'Inspection or room not found' })
+  async getRoomFurniture(
+    @Param('inspectionId') inspectionId: string,
+    @Param('roomId') roomId: string,
+  ) {
+    return this.queryBus.execute(new GetRoomFurnitureAssessmentsQuery(inspectionId, roomId));
+  }
+
+  @Put(':inspectionId/rooms/:roomId/furniture/:furnitureItemId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Upsert a furniture assessment for a specific item in a room' })
+  @ApiParam({ name: 'inspectionId', description: 'Inspection ID' })
+  @ApiParam({ name: 'roomId', description: 'Room ID' })
+  @ApiParam({ name: 'furnitureItemId', description: 'Furniture item ID' })
+  @ApiOkResponse({ description: 'Furniture assessment upserted' })
+  @ApiNotFoundResponse({ description: 'Furniture item not found' })
+  async upsertFurnitureAssessment(
+    @Param('inspectionId') inspectionId: string,
+    @Param('roomId') roomId: string,
+    @Param('furnitureItemId') furnitureItemId: string,
+    @Body() body: UpsertFurnitureAssessmentDto,
+  ) {
+    return this.commandBus.execute(
+      new UpsertFurnitureAssessmentCommand(inspectionId, roomId, furnitureItemId, body),
+    );
   }
 
   @Post(':inspectionId/rooms/:roomId/freeze')

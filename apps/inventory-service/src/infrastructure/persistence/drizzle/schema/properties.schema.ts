@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, integer, timestamp, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, integer, timestamp, jsonb, boolean } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { inspections } from './inspections.schema';
 import type { EnergyInfo, KeySet } from '../../../../domain/repositories';
@@ -20,6 +20,7 @@ export const properties = pgTable('properties', {
   ownerName: varchar('owner_name', { length: 100 }),
   energyInfo: jsonb('energy_info').$type<EnergyInfo>(),
   keySets: jsonb('key_sets').$type<KeySet[]>().default([]),
+  isFurnished: boolean('is_furnished').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

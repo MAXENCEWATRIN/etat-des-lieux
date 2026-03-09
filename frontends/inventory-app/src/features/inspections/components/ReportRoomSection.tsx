@@ -1,11 +1,12 @@
 import { useState, useCallback } from 'react';
 import { MapPin, Image, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Dialog, DialogContent } from '@shared/components/ui';
-import type { InspectionReportRoom } from '@shared/types/inspection.types';
+import type { InspectionReportRoom, InspectionReportFurnitureItem } from '@shared/types/inspection.types';
 import type { ElementsByNatureGroup, RoomElement, ElementPhoto } from '@shared/types/element.types';
 import { ElementConditionLabels } from '@shared/types/enums';
 import { ROOM_TYPE_MAP } from '@shared/constants/room-types';
 import { getRoomTypeFromName } from '@shared/utils/room-type-from-name';
+import { FURNITURE_CONDITION_LABELS } from '@shared/constants/furniture-categories';
 
 interface ReportRoomSectionProps {
   room: InspectionReportRoom;
@@ -90,6 +91,57 @@ function NatureGroupSection({ group, onPhotoClick }: NatureGroupSectionProps) {
   );
 }
 
+function FurnitureTable({ items }: { items: InspectionReportFurnitureItem[] }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        Inventaire du mobilier ({items.length})
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="text-left py-1.5 pr-3 font-medium text-muted-foreground">Objet</th>
+              <th className="text-center py-1.5 px-2 font-medium text-muted-foreground whitespace-nowrap">Qté att.</th>
+              <th className="text-center py-1.5 px-2 font-medium text-muted-foreground whitespace-nowrap">Qté obs.</th>
+              <th className="text-left py-1.5 pl-2 font-medium text-muted-foreground">État</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => {
+              const quantityDiff = item.observedQuantity - item.expectedQuantity;
+              const quantityClass =
+                quantityDiff < 0
+                  ? 'text-red-600 font-semibold'
+                  : quantityDiff > 0
+                  ? 'text-orange-600 font-semibold'
+                  : '';
+              return (
+                <tr key={item.furnitureItemId} className="border-b border-border/40 last:border-0">
+                  <td className="py-1.5 pr-3 text-foreground">{item.label}</td>
+                  <td className="py-1.5 px-2 text-center text-muted-foreground">
+                    {item.expectedQuantity}
+                  </td>
+                  <td className={`py-1.5 px-2 text-center ${quantityClass}`}>
+                    {item.observedQuantity}
+                  </td>
+                  <td className="py-1.5 pl-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium ${getConditionColorClass(item.condition)}`}
+                    >
+                      {FURNITURE_CONDITION_LABELS[item.condition] ?? item.condition}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 interface LightboxState {
   photos: ElementPhoto[];
   currentIndex: number;
@@ -164,6 +216,10 @@ export function ReportRoomSection({ room }: ReportRoomSectionProps) {
             <NatureGroupSection key={group.natureCode} group={group} onPhotoClick={handlePhotoClick} />
           ))}
         </div>
+      )}
+
+      {room.furnitureItems && room.furnitureItems.length > 0 && (
+        <FurnitureTable items={room.furnitureItems} />
       )}
 
       {/* Photo lightbox */}

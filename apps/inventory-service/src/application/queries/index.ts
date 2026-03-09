@@ -5,3 +5,6 @@ export * from './get-room-detail';
 export * from './get-inspection-report';
 export * from './get-elements-by-room';
 export * from './get-element-references';
+export * from './get-furniture-catalog';
+export * from './get-property-furniture';
+export * from './get-room-furniture-assessments';

@@ -11,6 +11,7 @@ import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { getErrorMessage } from '@core/api/client';
 import { ROOM_TYPE_CONFIGS } from '@shared/constants/room-types';
+import { PropertyFurnitureSection } from '@features/furniture/components/PropertyFurnitureSection';
 
 export function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -94,9 +95,14 @@ export function PropertyDetailPage() {
               Type de bien
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center gap-2">
+          <CardContent className="flex items-center gap-2 flex-wrap">
             <Building2 className="h-4 w-4 text-primary" />
             <span className="font-medium capitalize">{property.propertyType}</span>
+            {property.isFurnished && (
+              <Badge variant="secondary" className="text-xs">
+                Meublé
+              </Badge>
+            )}
           </CardContent>
         </Card>
         <Card>
@@ -162,6 +168,10 @@ export function PropertyDetailPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {property.isFurnished && (
+        <PropertyFurnitureSection property={property} />
       )}
 
       <div className="space-y-4">

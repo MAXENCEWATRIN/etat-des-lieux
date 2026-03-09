@@ -1,6 +1,7 @@
 import { InspectionType, InspectionStatus } from './enums';
 import type { ElementsByNatureGroup } from './element.types';
 import type { RoomStatus } from './room-detail.types';
+import type { FurnitureCondition } from './furniture.types';
 
 export interface Photo360 {
   id: string;
@@ -80,6 +81,16 @@ export interface InspectionReportPhoto {
   thumbnailUrl: string | null;
 }
 
+export interface InspectionReportFurnitureItem {
+  furnitureItemId: string;
+  label: string;
+  categoryLabel: string;
+  expectedQuantity: number;
+  observedQuantity: number;
+  condition: FurnitureCondition;
+  comment: string | null;
+}
+
 export interface InspectionReportRoom {
   id: string;
   name: string;
@@ -87,6 +98,7 @@ export interface InspectionReportRoom {
   enrichedConsolidationText: string | null;
   photos360: InspectionReportPhoto[];
   elementsByNature: ElementsByNatureGroup[];
+  furnitureItems?: InspectionReportFurnitureItem[];
 }
 
 export interface InspectionReport {

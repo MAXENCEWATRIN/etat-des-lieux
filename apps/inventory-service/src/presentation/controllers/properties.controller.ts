@@ -11,6 +11,7 @@ import {
   NotFoundException,
   Inject,
 } from '@nestjs/common';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import {
   ApiTags,
   ApiOperation,
@@ -25,6 +26,7 @@ import {
   UpdatePropertyDto,
   PropertyResponseDto,
   EnergyInfoDto,
+  SavePropertyFurnitureDto,
 } from '../dtos/property.dto';
 import {
   IPropertyRepository,
@@ -34,6 +36,9 @@ import {
 import type { EnergyInfo } from '../../domain/repositories';
 import { PropertyId } from '../../domain/identifiers';
 import { PropertyAddress } from '../../domain/value-objects';
+import { GetFurnitureCatalogQuery } from '../../application/queries/get-furniture-catalog';
+import { GetPropertyFurnitureQuery } from '../../application/queries/get-property-furniture';
+import { SavePropertyFurnitureCommand } from '../../application/commands/save-property-furniture';
 
 @Controller('properties')
 @ApiTags('properties')
@@ -41,6 +46,8 @@ export class PropertiesController {
   constructor(
     @Inject(PROPERTY_REPOSITORY)
     private readonly propertyRepository: IPropertyRepository,
+    private readonly commandBus: CommandBus,
+    private readonly queryBus: QueryBus,
   ) {}
 
   @Get()
@@ -95,6 +102,7 @@ export class PropertiesController {
       ownerName: dto.ownerName ?? null,
       energyInfo: dto.energyInfo ? this.toEnergyInfo(dto.energyInfo) : null,
       keySets: dto.keySets ?? [],
+      isFurnished: dto.isFurnished ?? false,
       createdAt: now,
       updatedAt: now,
     };
@@ -140,11 +148,42 @@ export class PropertiesController {
       ownerName: dto.ownerName !== undefined ? (dto.ownerName || null) : existing.ownerName,
       energyInfo: dto.energyInfo !== undefined ? (dto.energyInfo ? this.toEnergyInfo(dto.energyInfo) : null) : existing.energyInfo,
       keySets: dto.keySets !== undefined ? dto.keySets : existing.keySets,
+      isFurnished: dto.isFurnished !== undefined ? dto.isFurnished : existing.isFurnished,
       updatedAt: new Date(),
     };
 
     await this.propertyRepository.save(updated);
     return this.toResponseDto(updated);
+  }
+
+  @Get(':id/furniture/catalog')
+  @ApiOperation({ summary: 'Get furniture catalog (categories and items)' })
+  @ApiParam({ name: 'id', description: 'Property ID (not used in query, kept for REST consistency)' })
+  @ApiOkResponse({ description: 'Furniture catalog with categories and items' })
+  async getFurnitureCatalog() {
+    return this.queryBus.execute(new GetFurnitureCatalogQuery());
+  }
+
+  @Get(':id/furniture')
+  @ApiOperation({ summary: 'Get furniture items for a property' })
+  @ApiParam({ name: 'id', description: 'Property ID' })
+  @ApiOkResponse({ description: 'List of furniture items assigned to this property' })
+  @ApiNotFoundResponse({ description: 'Property not found' })
+  async getPropertyFurniture(@Param('id') id: string) {
+    return this.queryBus.execute(new GetPropertyFurnitureQuery(id));
+  }
+
+  @Put(':id/furniture')
+  @ApiOperation({ summary: 'Save (replace) furniture items for a property' })
+  @ApiParam({ name: 'id', description: 'Property ID' })
+  @ApiOkResponse({ description: 'Furniture items saved' })
+  @ApiNotFoundResponse({ description: 'Property not found' })
+  async savePropertyFurniture(
+    @Param('id') id: string,
+    @Body() body: SavePropertyFurnitureDto,
+  ): Promise<{ success: boolean }> {
+    await this.commandBus.execute(new SavePropertyFurnitureCommand(id, body.items));
+    return { success: true };
   }
 
   @Delete(':id')
@@ -198,6 +237,7 @@ export class PropertiesController {
       ownerName: property.ownerName,
       energyInfo: property.energyInfo,
       keySets: property.keySets,
+      isFurnished: property.isFurnished,
       createdAt: property.createdAt,
       updatedAt: property.updatedAt,
     };

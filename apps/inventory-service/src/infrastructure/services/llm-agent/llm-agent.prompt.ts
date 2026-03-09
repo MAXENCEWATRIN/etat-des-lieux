@@ -116,10 +116,11 @@ ${roomsBlock}${contextBlock}`;
 export function buildRoomConsolidationSystemPrompt(context: AgentContext): string {
   const contextBlock = buildRoomConsolidationContextBlock(context);
   const referencesBlock = buildElementReferencesBlock(context.availableNatures);
+  const furnitureBlock = buildFurnitureInventoryBlock(context.furnitureItems);
 
   const prompt = ROOM_CONSOLIDATION_SYSTEM_PROMPT.replace('{{ELEMENT_REFERENCES}}', referencesBlock);
 
-  return `${prompt}${contextBlock}`;
+  return `${prompt}${furnitureBlock}${contextBlock}`;
 }
 
 function buildElementReferencesBlock(
@@ -172,6 +173,34 @@ function buildContextBlock(context: AgentContext): string {
   }
 
   return parts.join('\n');
+}
+
+function buildFurnitureInventoryBlock(
+  furnitureItems?: Array<{
+    itemLabel: string;
+    categoryLabel: string;
+    expectedQuantity: number;
+  }>,
+): string {
+  if (!furnitureItems || furnitureItems.length === 0) {
+    return '';
+  }
+
+  const itemLines = furnitureItems
+    .map((item) => `  - ${item.categoryLabel} > ${item.itemLabel} : quantité attendue = ${item.expectedQuantity}`)
+    .join('\n');
+
+  return `
+
+## INVENTAIRE MOBILIER ATTENDU DANS CETTE PIECE
+${itemLines}
+
+INSTRUCTIONS MOBILIER :
+- Pour chaque objet mobilier mentionné dans l'audio, utilise le tool create_furniture_assessment.
+- Compare les mentions audio avec la liste ci-dessus pour détecter les manques, ajouts et changements d'état.
+- Si un objet est mentionné comme "manquant" ou "absent", utilise condition="ABSENT" et observedQuantity=0.
+- Si une quantité est explicitement mentionnée (ex: "il y a 10 fourchettes"), utilise cette quantité.
+- Si un objet est mentionné sans quantité, utilise la quantité attendue par défaut.`;
 }
 
 function buildRoomConsolidationContextBlock(context: AgentContext): string {

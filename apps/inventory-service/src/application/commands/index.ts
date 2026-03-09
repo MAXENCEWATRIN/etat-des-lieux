@@ -14,3 +14,5 @@ export * from './delete-element';
 export * from './upload-element-photo';
 export * from './apply-room-elements';
 export * from './cancel-room-finalize';
+export * from './save-property-furniture';
+export * from './upsert-furniture-assessment';

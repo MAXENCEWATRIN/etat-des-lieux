@@ -1,4 +1,4 @@
-import { InspectionPdfData, PdfRoomData, PdfNatureGroup } from './pdf.interface';
+import { InspectionPdfData, PdfRoomData, PdfNatureGroup, PdfFurnitureItemData } from './pdf.interface';
 import {
   escapeHtml,
   formatDateShort,
@@ -238,6 +238,49 @@ export function generateCssStyles(): string {
       font-style: italic;
       padding: 8px 0;
       font-size: 10px;
+    }
+
+    /* Furniture inventory table */
+    .furniture-section {
+      margin-top: 15px;
+    }
+    .furniture-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1a6a8c;
+      background: #eef6fa;
+      padding: 5px 10px;
+      border-left: 3px solid #1a6a8c;
+      margin-bottom: 6px;
+    }
+    .furniture-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+      margin-bottom: 8px;
+    }
+    .furniture-table th {
+      background: #f0f7fb;
+      border: 1px solid #c7dde8;
+      padding: 4px 8px;
+      text-align: left;
+      font-weight: 600;
+      color: #1a6a8c;
+      font-size: 9px;
+      text-transform: uppercase;
+    }
+    .furniture-table td {
+      border: 1px solid #c7dde8;
+      padding: 4px 8px;
+      vertical-align: top;
+    }
+    .furniture-gap-negative {
+      color: #dc2626;
+      font-weight: 600;
+    }
+    .furniture-gap-positive {
+      color: #16a34a;
+      font-weight: 600;
     }
 
     /* Signature page */
@@ -579,8 +622,72 @@ export function generateRoomPage(room: PdfRoomData, roomIndex: number): string {
           ? room.elementsByNature.map((group) => generateNatureGroup(group)).join('')
           : '<p class="no-elements">Aucun élément constaté</p>'
       }
+
+      ${room.furnitureItems && room.furnitureItems.length > 0 ? generateFurnitureSection(room.furnitureItems) : ''}
     </div>
   `;
+}
+
+function generateFurnitureSection(items: PdfFurnitureItemData[]): string {
+  const rows = items
+    .map((item) => {
+      const gap = item.observedQuantity - item.expectedQuantity;
+      const gapDisplay = gap > 0
+        ? `<span class="furniture-gap-positive">+${gap}</span>`
+        : gap < 0
+          ? `<span class="furniture-gap-negative">${gap}</span>`
+          : '0';
+
+      return `
+        <tr>
+          <td>${escapeHtml(item.label)}</td>
+          <td>${escapeHtml(item.categoryLabel)}</td>
+          <td style="text-align: center;">${item.expectedQuantity}</td>
+          <td style="text-align: center;">${item.observedQuantity}</td>
+          <td style="text-align: center;">${gapDisplay}</td>
+          <td>
+            <span class="condition-badge" style="background-color: ${getConditionColor(item.condition)}">
+              ${escapeHtml(getFurnitureConditionLabel(item.condition))}
+            </span>
+          </td>
+          <td>${item.comment ? escapeHtml(item.comment) : '—'}</td>
+        </tr>`;
+    })
+    .join('');
+
+  return `
+    <div class="furniture-section">
+      <div class="furniture-section-title">Inventaire du mobilier</div>
+      <table class="furniture-table">
+        <thead>
+          <tr>
+            <th style="width: 20%">Objet</th>
+            <th style="width: 15%">Catégorie</th>
+            <th style="width: 10%">Qté attendue</th>
+            <th style="width: 10%">Qté constatée</th>
+            <th style="width: 8%">Écart</th>
+            <th style="width: 15%">État</th>
+            <th style="width: 22%">Observations</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function getFurnitureConditionLabel(condition: string): string {
+  const labels: Record<string, string> = {
+    BON: 'Bon état',
+    USAGE: 'Usage normal',
+    DEGRADE: 'Dégradé',
+    HORS_SERVICE: 'Hors service',
+    ABSENT: 'Absent',
+    NON_VERIFIE: 'Non vérifié',
+  };
+  return labels[condition] ?? condition;
 }
 
 function generateNatureGroup(group: PdfNatureGroup): string {

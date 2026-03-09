@@ -14,6 +14,13 @@
 - Frontend: `eslint-disable-line react-hooks/exhaustive-deps` on intentionally narrow `useEffect` deps is accepted project pattern (documented in AudioDescriptionDialog)
 - `formatDuration` helper is duplicated in `GlobalAudioDialog` and `AudioDescriptionDialog` — known duplication, low priority to extract
 
+## Confirmed patterns (continued)
+- `FurnitureItemDto` has no `@ValidateIf` guard ensuring either `catalogItemId` OR `customLabel` is present — this is a known gap, items with neither field are silently stored
+- `getRoomTypeFromName` in `FinalizeRoomHandler` strips accents + trailing numbers. Works for "Chambre 1"→CHAMBRE index 0. Edge case: "Chambre 10" would give roomIndex=9 (correct), but rooms without accent normalization stored differently in `property_furniture_items` would silently produce 0 matches
+- `furnitureCandidates` are passed through `FinalizeRoomResult` → `FinalizeRoomResponseDto` but the DTO does NOT serialize them (field absent from `FinalizeRoomResponseDto`). Frontend receives them only if the controller spreads the raw result — currently the controller explicitly omits them in `finalizeRoom` mapping. This is a known gap: furniture candidates are produced but NEVER reach the frontend.
+- `_furnitureCandidates` parameter in `handleApplyElements` in `RoomDetailPage` is unused (prefixed `_`) — furniture candidates from AI review are never persisted via API after user review
+- `observedQuantity === -1` sentinel pattern in `FurnitureCandidatesReview` to signal exclusion is a non-idiomatic hack; `FurnitureCandidate` should carry an `included: boolean` field
+
 ## Recurring issues to watch
 - `FileTypeValidator` missing on audio endpoint (ProcessAudio) — should validate audio MIME types like the photo endpoint does
 - Prompt rule 4b uses "uniquement en mode global" as a hint but does NOT provide a strong negative instruction when roomId IS present; the existing rule at line 21 covers it but phrasing could be stronger

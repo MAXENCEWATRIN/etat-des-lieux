@@ -33,6 +33,7 @@ export interface Property {
   surfaceM2: number | null;
   ownerId: string | null;
   roomConfigs: RoomConfig[];
+  isFurnished: boolean;
   floor: string | null;
   apartmentNumber: string | null;
   digicode: string | null;

@@ -8,6 +8,7 @@ import {
   IsDateString,
   IsNumber,
   IsArray,
+  IsIn,
   ValidateNested,
   Min,
   MaxLength,
@@ -232,6 +233,26 @@ export class ExistingElementResponseDto {
   description!: string;
 }
 
+export class FurnitureCandidateResponseDto {
+  @ApiProperty({ description: 'Temporary ID for client-side referencing' })
+  tempId!: string;
+
+  @ApiProperty({ description: 'Label of the furniture item as identified by AI' })
+  furnitureItemLabel!: string;
+
+  @ApiProperty({ description: 'Category code of the furniture item' })
+  categoryCode!: string;
+
+  @ApiProperty({ description: 'Observed quantity' })
+  observedQuantity!: number;
+
+  @ApiProperty({ description: 'Observed condition of the furniture item' })
+  condition!: string;
+
+  @ApiPropertyOptional({ description: 'Additional observations on the furniture item' })
+  comment?: string;
+}
+
 export class FinalizeRoomResponseDto {
   @ApiProperty({ description: 'AI-generated consolidation text for the room' })
   consolidationText!: string;
@@ -247,6 +268,12 @@ export class FinalizeRoomResponseDto {
     description: 'Existing manually-created elements for conflict detection',
   })
   existingElements!: ExistingElementResponseDto[];
+
+  @ApiPropertyOptional({
+    type: [FurnitureCandidateResponseDto],
+    description: 'Furniture assessment candidates proposed by the AI (furnished properties only)',
+  })
+  furnitureCandidates?: FurnitureCandidateResponseDto[];
 }
 
 export class ApplyElementActionDto {
@@ -369,6 +396,28 @@ export class RoomDetailResponseDto {
     description: 'Elements identified in this room during this inspection',
   })
   elements!: RoomDetailElementDto[];
+}
+
+// ---- Furniture assessment DTOs ----
+
+export class UpsertFurnitureAssessmentDto {
+  @ApiProperty({ description: 'Observed quantity (must be >= 0)', minimum: 0 })
+  @IsNumber()
+  @Min(0)
+  observedQuantity!: number;
+
+  @ApiProperty({
+    enum: ['BON', 'USAGE', 'DEGRADE', 'HORS_SERVICE', 'ABSENT', 'NON_VERIFIE'],
+    description: 'Observed condition of the furniture item',
+  })
+  @IsString()
+  @IsIn(['BON', 'USAGE', 'DEGRADE', 'HORS_SERVICE', 'ABSENT', 'NON_VERIFIE'])
+  condition!: string;
+
+  @ApiPropertyOptional({ description: 'Observations about the furniture item' })
+  @IsOptional()
+  @IsString()
+  comment?: string;
 }
 
 // ---- Inspection report DTOs ----

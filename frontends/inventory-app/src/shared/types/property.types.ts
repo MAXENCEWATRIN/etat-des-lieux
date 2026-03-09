@@ -48,6 +48,7 @@ export interface Property {
   ownerName: string | null;
   energyInfo: EnergyInfo | null;
   keySets: KeySet[];
+  isFurnished: boolean;
 }
 
 export interface CreatePropertyInput {
@@ -64,6 +65,7 @@ export interface CreatePropertyInput {
   digicode?: string;
   buildingNumber?: string;
   ownerName?: string;
+  isFurnished?: boolean;
 }
 
 export interface UpdatePropertyInput {
@@ -82,4 +84,5 @@ export interface UpdatePropertyInput {
   ownerName?: string | null;
   energyInfo?: EnergyInfo | null;
   keySets?: KeySet[];
+  isFurnished?: boolean;
 }

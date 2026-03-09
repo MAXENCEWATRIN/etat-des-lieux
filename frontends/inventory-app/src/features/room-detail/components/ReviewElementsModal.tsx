@@ -18,7 +18,9 @@ import {
 import { ElementConditionLabels } from '@shared/types/enums';
 import type { ElementCandidate, ExistingElementSummary, ApplyElementAction } from '@shared/types/room-detail.types';
 import type { ElementCondition, ElementNature } from '@shared/types/element.types';
+import type { FurnitureCandidate } from '@shared/types/furniture.types';
 import { useElementReferences } from '@features/elements';
+import { FurnitureCandidatesReview } from '@features/furniture/components/FurnitureCandidatesReview';
 
 const CONDITIONS: ElementCondition[] = ['BON', 'USAGE', 'DEGRADE', 'HORS_SERVICE', 'NON_VERIFIE'];
 
@@ -33,7 +35,12 @@ interface ReviewElementsModalProps {
   candidates: ElementCandidate[];
   existingElements: ExistingElementSummary[];
   consolidationText: string;
-  onApply: (actions: ApplyElementAction[], consolidationText: string) => void;
+  furnitureCandidates?: FurnitureCandidate[];
+  onApply: (
+    actions: ApplyElementAction[],
+    consolidationText: string,
+    furnitureCandidates?: FurnitureCandidate[],
+  ) => void;
   isApplying: boolean;
 }
 
@@ -129,6 +136,7 @@ export function ReviewElementsModal({
   candidates,
   existingElements,
   consolidationText: initialConsolidationText,
+  furnitureCandidates: initialFurnitureCandidates,
   onApply,
   isApplying,
 }: ReviewElementsModalProps) {
@@ -195,6 +203,11 @@ export function ReviewElementsModal({
 
   // State for consolidation text
   const [editedConsolidationText, setEditedConsolidationText] = useState(initialConsolidationText);
+
+  // State for furniture candidates
+  const [editedFurnitureCandidates, setEditedFurnitureCandidates] = useState<FurnitureCandidate[]>(
+    initialFurnitureCandidates ?? [],
+  );
 
   const updateCandidate = (tempId: string, updates: Partial<ReviewedCandidate>) => {
     setReviewedCandidates((prev) =>
@@ -268,7 +281,13 @@ export function ReviewElementsModal({
       });
     }
 
-    onApply(actions, editedConsolidationText);
+    // Pass furniture candidates that are "included" (observedQuantity >= 0)
+    const includedFurnitureCandidates =
+      editedFurnitureCandidates.length > 0
+        ? editedFurnitureCandidates.filter((c) => c.observedQuantity >= 0)
+        : undefined;
+
+    onApply(actions, editedConsolidationText, includedFurnitureCandidates);
   };
 
   const activeCandidateCount = reviewedCandidates.filter((c) => !c.removed).length;
@@ -582,6 +601,17 @@ export function ReviewElementsModal({
             <p className="text-sm text-muted-foreground py-4 text-center">
               L'IA n'a detecte aucun element dans les enregistrements audio.
             </p>
+          )}
+
+          {/* Furniture candidates section */}
+          {editedFurnitureCandidates.length > 0 && (
+            <div className="space-y-2 border-t border-border pt-4">
+              <h3 className="text-sm font-semibold">Mobilier détecté</h3>
+              <FurnitureCandidatesReview
+                candidates={editedFurnitureCandidates}
+                onCandidatesChange={setEditedFurnitureCandidates}
+              />
+            </div>
           )}
 
           {/* Consolidation text */}

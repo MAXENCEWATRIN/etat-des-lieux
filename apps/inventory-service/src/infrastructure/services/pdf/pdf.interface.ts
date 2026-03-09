@@ -38,11 +38,21 @@ export interface PdfNatureGroup {
   elements: PdfElementData[];
 }
 
+export interface PdfFurnitureItemData {
+  label: string;
+  categoryLabel: string;
+  expectedQuantity: number;
+  observedQuantity: number;
+  condition: string;
+  comment: string | null;
+}
+
 export interface PdfRoomData {
   name: string;
   orderIndex: number;
   aiSummary: string | null;
   elementsByNature: PdfNatureGroup[];
+  furnitureItems?: PdfFurnitureItemData[];
 }
 
 export interface InspectionPdfData {

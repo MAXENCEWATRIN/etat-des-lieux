@@ -133,7 +133,8 @@ export const AGENT_TOOLS: OpenAIToolDefinition[] = [
 
 /**
  * Tools available in room consolidation mode (single room finalization).
- * Only create_element is available — the agent must NOT create rooms or room descriptions.
+ * create_element is always available. create_furniture_assessment is added dynamically
+ * when the room belongs to a furnished property (see buildRoomConsolidationTools).
  */
 export const ROOM_CONSOLIDATION_TOOLS: OpenAIToolDefinition[] = [
   {
@@ -176,3 +177,57 @@ export const ROOM_CONSOLIDATION_TOOLS: OpenAIToolDefinition[] = [
     },
   },
 ];
+
+/**
+ * Tool definition for furniture assessment.
+ * Added to ROOM_CONSOLIDATION_TOOLS when the room belongs to a furnished property.
+ */
+export const FURNITURE_ASSESSMENT_TOOL: OpenAIToolDefinition = {
+  type: 'function' as const,
+  function: {
+    name: 'create_furniture_assessment',
+    description:
+      "Cree un constat pour un objet mobilier dans la piece. " +
+      "Utilise ce tool pour chaque meuble, ustensile ou objet d'ameublement mentionne dans l'audio. " +
+      "Voir la liste des objets attendus dans le contexte INVENTAIRE MOBILIER.",
+    parameters: {
+      type: 'object',
+      properties: {
+        itemLabel: {
+          type: 'string',
+          description: "Label de l'objet tel qu'il apparait dans l'inventaire (ex: 'Fourchette', 'Canapé')",
+        },
+        categoryCode: {
+          type: 'string',
+          description: "Code de la catégorie de l'objet (ex: VAISSELLE, MEUBLES). Voir contexte.",
+        },
+        observedQuantity: {
+          type: 'number',
+          description: "Quantité constatée. Si non mentionnée explicitement, utiliser la quantité attendue.",
+        },
+        condition: {
+          type: 'string',
+          enum: ['BON', 'USAGE', 'DEGRADE', 'HORS_SERVICE', 'ABSENT'],
+          description: "État constaté de l'objet",
+        },
+        comment: {
+          type: 'string',
+          description: "Observations sur l'état de l'objet",
+        },
+      },
+      required: ['itemLabel', 'categoryCode', 'condition'],
+      additionalProperties: false,
+    },
+  },
+};
+
+/**
+ * Returns the room consolidation tools, adding the furniture assessment tool
+ * when the context includes furniture items (furnished property).
+ */
+export function buildRoomConsolidationTools(hasFurnitureItems: boolean): OpenAIToolDefinition[] {
+  if (hasFurnitureItems) {
+    return [...ROOM_CONSOLIDATION_TOOLS, FURNITURE_ASSESSMENT_TOOL];
+  }
+  return ROOM_CONSOLIDATION_TOOLS;
+}
