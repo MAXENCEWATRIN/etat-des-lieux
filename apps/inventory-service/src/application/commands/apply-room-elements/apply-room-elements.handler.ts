@@ -101,10 +101,16 @@ export class ApplyRoomElementsHandler
       throw new ValidationException('natureCode and description are required for create action');
     }
 
-    // Resolve nature
-    const nature = await this.elementReferenceRepository.findNatureByCode(action.natureCode);
+    // Resolve nature (fallback to AUTRE if unknown)
+    let nature = await this.elementReferenceRepository.findNatureByCode(action.natureCode);
     if (!nature) {
-      throw new ValidationException(`Nature not found: ${action.natureCode}`);
+      this.logger.warn(
+        `Nature code "${action.natureCode}" not found, falling back to AUTRE`,
+      );
+      nature = await this.elementReferenceRepository.findNatureByCode('AUTRE');
+      if (!nature) {
+        throw new ValidationException(`Nature not found: ${action.natureCode} (and fallback AUTRE not available)`);
+      }
     }
 
     // Resolve type
@@ -119,12 +125,12 @@ export class ApplyRoomElementsHandler
       } else {
         const types = await this.elementReferenceRepository.findTypesByNatureId(nature.id);
         typeId = types[0]?.id;
-        if (!typeId) throw new ValidationException(`No types found for nature ${action.natureCode}`);
+        if (!typeId) throw new ValidationException(`No types found for nature ${nature.code}`);
       }
     } else {
       const types = await this.elementReferenceRepository.findTypesByNatureId(nature.id);
       typeId = types[0]?.id;
-      if (!typeId) throw new ValidationException(`No types found for nature ${action.natureCode}`);
+      if (!typeId) throw new ValidationException(`No types found for nature ${nature.code}`);
     }
 
     const element = Element.create({

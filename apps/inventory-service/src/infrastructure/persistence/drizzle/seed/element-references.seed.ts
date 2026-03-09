@@ -189,6 +189,60 @@ const ELEMENT_NATURE_DEFINITIONS: NatureDefinition[] = [
     ],
   },
   {
+    code: 'CHEMINEE',
+    label: 'Cheminée',
+    displayOrder: 17,
+    types: [
+      { code: 'CHEMINEE_DECORATIVE', label: 'Cheminée décorative', displayOrder: 1 },
+      { code: 'CHEMINEE_FONCTIONNELLE', label: 'Cheminée fonctionnelle', displayOrder: 2 },
+      { code: 'INSERT', label: 'Insert', displayOrder: 3 },
+      { code: 'POELE', label: 'Poêle', displayOrder: 4 },
+    ],
+  },
+  {
+    code: 'ESCALIER',
+    label: 'Escalier',
+    displayOrder: 18,
+    types: [
+      { code: 'ESCALIER_BOIS', label: 'Escalier bois', displayOrder: 1 },
+      { code: 'ESCALIER_BETON', label: 'Escalier béton', displayOrder: 2 },
+      { code: 'ESCALIER_METAL', label: 'Escalier métal', displayOrder: 3 },
+      { code: 'RAMPE', label: 'Rampe/Main courante', displayOrder: 4 },
+    ],
+  },
+  {
+    code: 'VENTILATION',
+    label: 'Ventilation',
+    displayOrder: 19,
+    types: [
+      { code: 'VMC', label: 'VMC', displayOrder: 1 },
+      { code: 'BOUCHE_AERATION', label: "Bouche d'aération", displayOrder: 2 },
+      { code: 'HOTTE', label: 'Hotte aspirante', displayOrder: 3 },
+    ],
+  },
+  {
+    code: 'ELECTROMENAGER',
+    label: 'Électroménager',
+    displayOrder: 20,
+    types: [
+      { code: 'PLAQUE_CUISSON', label: 'Plaque de cuisson', displayOrder: 1 },
+      { code: 'FOUR', label: 'Four', displayOrder: 2 },
+      { code: 'LAVE_VAISSELLE', label: 'Lave-vaisselle', displayOrder: 3 },
+      { code: 'REFRIGERATEUR', label: 'Réfrigérateur', displayOrder: 4 },
+      { code: 'MICRO_ONDES', label: 'Micro-ondes', displayOrder: 5 },
+    ],
+  },
+  {
+    code: 'BALCON_TERRASSE',
+    label: 'Balcon/Terrasse',
+    displayOrder: 21,
+    types: [
+      { code: 'GARDE_CORPS', label: 'Garde-corps', displayOrder: 1 },
+      { code: 'DALLE_EXTERIEURE', label: 'Dalle extérieure', displayOrder: 2 },
+      { code: 'JARDINIERE', label: 'Jardinière', displayOrder: 3 },
+    ],
+  },
+  {
     code: 'AUTRE',
     label: 'Autre',
     displayOrder: 99,

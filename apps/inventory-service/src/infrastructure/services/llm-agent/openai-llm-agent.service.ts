@@ -172,16 +172,17 @@ export class OpenAILlmAgentService implements ILlmAgentService {
         }
       } else {
         const reformulatedText = choice.message.content?.trim() ?? rawText;
+        const deduplicated = this.deduplicateCandidates(elementCandidates);
 
         this.logger.log(
-          `Agent dry-run completed in ${i + 1} iteration(s), ${elementCandidates.length} candidate(s), ` +
-            `${response.usage?.total_tokens ?? 0} tokens`,
+          `Agent dry-run completed in ${i + 1} iteration(s), ${elementCandidates.length} raw candidate(s), ` +
+            `${deduplicated.length} after dedup, ${response.usage?.total_tokens ?? 0} tokens`,
         );
 
         return {
           reformulatedText,
           toolCalls: allToolCalls,
-          elementCandidates,
+          elementCandidates: deduplicated,
           provider: `openai/${this.model}`,
           tokensUsed: response.usage?.total_tokens,
         };
@@ -189,12 +190,28 @@ export class OpenAILlmAgentService implements ILlmAgentService {
     }
 
     this.logger.warn(`Max agent iterations (${this.maxIterations}) reached in dry-run`);
+    const deduplicated = this.deduplicateCandidates(elementCandidates);
     return {
       reformulatedText: rawText,
       toolCalls: allToolCalls,
-      elementCandidates,
+      elementCandidates: deduplicated,
       provider: `openai/${this.model}`,
     };
+  }
+
+  /**
+   * Deduplicate element candidates by natureCode+typeCode+condition.
+   * Keeps the first occurrence (which has the most complete description from the LLM's first pass).
+   */
+  private deduplicateCandidates(candidates: ElementCandidate[]): ElementCandidate[] {
+    const seen = new Map<string, ElementCandidate>();
+    for (const candidate of candidates) {
+      const key = `${candidate.natureCode}|${candidate.typeCode}|${candidate.condition}`;
+      if (!seen.has(key)) {
+        seen.set(key, candidate);
+      }
+    }
+    return Array.from(seen.values());
   }
 
   private async runAgentLoop(
