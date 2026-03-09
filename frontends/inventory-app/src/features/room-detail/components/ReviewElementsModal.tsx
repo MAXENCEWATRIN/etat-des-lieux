@@ -23,7 +23,7 @@ const CONDITIONS: ElementCondition[] = ['BON', 'USAGE', 'DEGRADE', 'HORS_SERVICE
 
 interface ConflictPair {
   candidate: ElementCandidate;
-  existing: ExistingElementSummary;
+  matchingExisting: ExistingElementSummary[];
 }
 
 interface ReviewElementsModalProps {
@@ -47,8 +47,8 @@ interface ReviewedCandidate {
 
 interface ConflictResolution {
   candidateTempId: string;
-  existingId: string;
   resolution: 'merge' | 'separate' | null;
+  selectedExistingId: string | null;
   mergedDescription: string;
   mergedCondition: string;
 }
@@ -62,19 +62,23 @@ export function ReviewElementsModal({
   onApply,
   isApplying,
 }: ReviewElementsModalProps) {
-  // Detect conflicts: same natureCode + typeCode
+  // Detect conflicts: match by natureCode only (broadened matching)
   const { conflicts, newCandidates } = useMemo(() => {
     const conflictPairs: ConflictPair[] = [];
     const noConflict: ElementCandidate[] = [];
 
     for (const candidate of candidates) {
-      const match = existingElements.find(
-        (e) =>
-          e.natureCode.toUpperCase() === candidate.natureCode.toUpperCase() &&
-          e.typeCode.toUpperCase() === candidate.typeCode.toUpperCase(),
+      const matches = existingElements.filter(
+        (e) => e.natureCode.toUpperCase() === candidate.natureCode.toUpperCase(),
       );
-      if (match) {
-        conflictPairs.push({ candidate, existing: match });
+      if (matches.length > 0) {
+        // Sort: exact type match first, then others
+        const sorted = [...matches].sort((a, b) => {
+          const aExact = a.typeCode.toUpperCase() === candidate.typeCode.toUpperCase() ? 0 : 1;
+          const bExact = b.typeCode.toUpperCase() === candidate.typeCode.toUpperCase() ? 0 : 1;
+          return aExact - bExact;
+        });
+        conflictPairs.push({ candidate, matchingExisting: sorted });
       } else {
         noConflict.push(candidate);
       }
@@ -97,13 +101,19 @@ export function ReviewElementsModal({
 
   // State for conflict resolutions
   const [conflictResolutions, setConflictResolutions] = useState<ConflictResolution[]>(() =>
-    conflicts.map((c) => ({
-      candidateTempId: c.candidate.tempId,
-      existingId: c.existing.id,
-      resolution: null,
-      mergedDescription: `${c.existing.description}\n${c.candidate.description}`,
-      mergedCondition: c.candidate.condition,
-    })),
+    conflicts.map((c) => {
+      const singleMatch = c.matchingExisting.length === 1;
+      const defaultExisting = singleMatch ? c.matchingExisting[0] : null;
+      return {
+        candidateTempId: c.candidate.tempId,
+        resolution: null,
+        selectedExistingId: defaultExisting?.id ?? null,
+        mergedDescription: defaultExisting
+          ? `${defaultExisting.description}\n${c.candidate.description}`
+          : c.candidate.description,
+        mergedCondition: c.candidate.condition,
+      };
+    }),
   );
 
   // State for consolidation text
@@ -115,29 +125,43 @@ export function ReviewElementsModal({
     );
   };
 
-  const updateConflict = (candidateTempId: string, field: keyof ConflictResolution, value: string | null) => {
+  const updateConflict = (candidateTempId: string, updates: Partial<ConflictResolution>) => {
     setConflictResolutions((prev) =>
-      prev.map((r) => (r.candidateTempId === candidateTempId ? { ...r, [field]: value } : r)),
+      prev.map((r) => (r.candidateTempId === candidateTempId ? { ...r, ...updates } : r)),
     );
   };
 
-  const allConflictsResolved = conflictResolutions.every((r) => r.resolution !== null);
+  const selectExistingForMerge = (
+    candidateTempId: string,
+    existingId: string,
+    conflict: ConflictPair,
+  ) => {
+    const existing = conflict.matchingExisting.find((e) => e.id === existingId);
+    if (!existing) return;
+    updateConflict(candidateTempId, {
+      selectedExistingId: existingId,
+      mergedDescription: `${existing.description}\n${conflict.candidate.description}`,
+      mergedCondition: conflict.candidate.condition,
+    });
+  };
+
+  const allConflictsResolved = conflictResolutions.every(
+    (r) => r.resolution !== null && (r.resolution === 'separate' || r.selectedExistingId !== null),
+  );
 
   const handleApply = () => {
     const actions: ApplyElementAction[] = [];
 
     // Process conflict resolutions
     for (const resolution of conflictResolutions) {
-      if (resolution.resolution === 'merge') {
-        // Update existing element with merged info
+      if (resolution.resolution === 'merge' && resolution.selectedExistingId) {
         actions.push({
           action: 'update',
-          elementId: resolution.existingId,
+          elementId: resolution.selectedExistingId,
           condition: resolution.mergedCondition,
           description: resolution.mergedDescription,
         });
       }
-      // 'separate': keep existing as-is, create the new one
       if (resolution.resolution === 'separate') {
         const conflict = conflicts.find((c) => c.candidate.tempId === resolution.candidateTempId);
         if (conflict) {
@@ -187,51 +211,109 @@ export function ReviewElementsModal({
                 </h3>
               </div>
               <p className="text-xs text-muted-foreground">
-                Ces elements correspondent a des elements deja crees manuellement. Choisissez de fusionner ou separer.
+                Ces elements correspondent a des elements deja crees. Choisissez de fusionner avec un element existant ou de creer un element separe.
               </p>
 
-              {conflicts.map((conflict, idx) => {
-                const resolution = conflictResolutions[idx];
+              {conflicts.map((conflict) => {
+                const resolution = conflictResolutions.find(
+                  (r) => r.candidateTempId === conflict.candidate.tempId,
+                )!;
+                const hasMultipleMatches = conflict.matchingExisting.length > 1;
+
                 return (
                   <div
                     key={conflict.candidate.tempId}
                     className="rounded-lg border-2 border-amber-200 bg-amber-50/50 p-4 space-y-3"
                   >
+                    {/* Conflict header with nature label */}
                     <div className="text-sm font-medium text-amber-800">
-                      {conflict.existing.natureLabel} / {conflict.existing.typeLabel}
+                      {conflict.matchingExisting[0].natureLabel}
+                      {hasMultipleMatches && (
+                        <span className="ml-2 text-xs font-normal text-amber-600">
+                          ({conflict.matchingExisting.length} elements existants de meme nature)
+                        </span>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-md border border-border bg-card p-3">
-                        <p className="text-xs font-medium text-muted-foreground mb-1">Existant (manuel)</p>
-                        <p className="text-xs">{conflict.existing.description}</p>
-                        <p className="text-xs mt-1 text-muted-foreground">
-                          Etat: {ElementConditionLabels[conflict.existing.condition] ?? conflict.existing.condition}
-                        </p>
-                      </div>
-                      <div className="rounded-md border border-border bg-card p-3">
-                        <p className="text-xs font-medium text-muted-foreground mb-1">Propose par l'IA</p>
-                        <p className="text-xs">{conflict.candidate.description}</p>
+                      {/* Left: AI candidate */}
+                      <div className="rounded-md border border-blue-200 bg-blue-50/50 p-3">
+                        <p className="text-xs font-medium text-blue-700 mb-1">Propose par l'IA</p>
+                        <p className="text-xs font-medium">{conflict.candidate.typeCode}</p>
+                        <p className="text-xs mt-1">{conflict.candidate.description}</p>
                         <p className="text-xs mt-1 text-muted-foreground">
                           Etat: {ElementConditionLabels[conflict.candidate.condition] ?? conflict.candidate.condition}
                         </p>
                       </div>
+
+                      {/* Right: existing element(s) */}
+                      <div className="space-y-2">
+                        {conflict.matchingExisting.map((existing) => {
+                          const isSelected = resolution.selectedExistingId === existing.id;
+                          const isExactTypeMatch =
+                            existing.typeCode.toUpperCase() === conflict.candidate.typeCode.toUpperCase();
+
+                          return (
+                            <div
+                              key={existing.id}
+                              className={`rounded-md border p-3 cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'border-amber-400 bg-amber-100/50 ring-1 ring-amber-400'
+                                  : 'border-border bg-card hover:border-amber-300'
+                              }`}
+                              onClick={() =>
+                                selectExistingForMerge(conflict.candidate.tempId, existing.id, conflict)
+                              }
+                            >
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className={`h-3 w-3 rounded-full border-2 flex-shrink-0 ${
+                                    isSelected
+                                      ? 'border-amber-500 bg-amber-500'
+                                      : 'border-gray-300 bg-white'
+                                  }`}
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-medium text-foreground">
+                                    {existing.typeLabel}
+                                    {isExactTypeMatch && (
+                                      <span className="ml-1.5 text-[10px] font-normal text-green-600 bg-green-100 px-1 py-0.5 rounded">
+                                        exact
+                                      </span>
+                                    )}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground truncate">{existing.description}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    Etat: {ElementConditionLabels[existing.condition] ?? existing.condition}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
 
+                    {/* Action buttons */}
                     <div className="flex gap-2">
                       <Button
                         size="sm"
                         variant={resolution.resolution === 'merge' ? 'default' : 'outline'}
-                        onClick={() => updateConflict(conflict.candidate.tempId, 'resolution', 'merge')}
-                        disabled={isApplying}
+                        onClick={() => updateConflict(conflict.candidate.tempId, { resolution: 'merge' })}
+                        disabled={isApplying || !resolution.selectedExistingId}
                       >
                         <Merge className="h-3 w-3 mr-1" />
                         Fusionner
+                        {resolution.selectedExistingId && resolution.resolution !== 'merge' && (
+                          <span className="ml-1 text-xs opacity-70">
+                            avec {conflict.matchingExisting.find((e) => e.id === resolution.selectedExistingId)?.typeLabel}
+                          </span>
+                        )}
                       </Button>
                       <Button
                         size="sm"
                         variant={resolution.resolution === 'separate' ? 'default' : 'outline'}
-                        onClick={() => updateConflict(conflict.candidate.tempId, 'resolution', 'separate')}
+                        onClick={() => updateConflict(conflict.candidate.tempId, { resolution: 'separate' })}
                         disabled={isApplying}
                       >
                         <Split className="h-3 w-3 mr-1" />
@@ -239,13 +321,16 @@ export function ReviewElementsModal({
                       </Button>
                     </div>
 
-                    {resolution.resolution === 'merge' && (
+                    {/* Merge details */}
+                    {resolution.resolution === 'merge' && resolution.selectedExistingId && (
                       <div className="space-y-2 pl-2 border-l-2 border-amber-300">
                         <Label className="text-xs">Description fusionnee</Label>
                         <Textarea
                           value={resolution.mergedDescription}
                           onChange={(e) =>
-                            updateConflict(conflict.candidate.tempId, 'mergedDescription', e.target.value)
+                            updateConflict(conflict.candidate.tempId, {
+                              mergedDescription: e.target.value,
+                            })
                           }
                           rows={3}
                           className="text-xs"
@@ -256,7 +341,9 @@ export function ReviewElementsModal({
                           <Select
                             value={resolution.mergedCondition}
                             onValueChange={(v) =>
-                              updateConflict(conflict.candidate.tempId, 'mergedCondition', v)
+                              updateConflict(conflict.candidate.tempId, {
+                                mergedCondition: v,
+                              })
                             }
                             disabled={isApplying}
                           >

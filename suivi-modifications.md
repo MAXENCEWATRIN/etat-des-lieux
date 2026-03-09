@@ -560,6 +560,34 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 
 ---
 
+### [M021] - Amelioration du matching IA elements : rapprochement elargi par nature
+- **Date** : 2026-03-09
+- **Type** : IMPROVEMENT
+- **Statut** : TERMINE
+- **Priorite** : Haute
+- **Description** :
+  - Elargir le matching entre candidats IA et elements existants : passer de `natureCode + typeCode` a `natureCode` seul
+  - Un candidat IA peut correspondre a plusieurs elements existants de meme nature
+  - L'utilisateur choisit quel element existant fusionner via une interface de selection
+- **Fichiers modifies** :
+  - Frontend :
+    - `frontends/inventory-app/src/features/room-detail/components/ReviewElementsModal.tsx`
+      - `ConflictPair.existing` → `ConflictPair.matchingExisting: ExistingElementSummary[]`
+      - `ConflictResolution.existingId` → `ConflictResolution.selectedExistingId: string | null`
+      - Matching : `find(natureCode+typeCode)` → `filter(natureCode only)` avec tri types exacts en premier
+      - UI multi-match : cards radio-button pour selection, badge "exact" pour correspondances de type
+      - Bouton fusion desactive tant qu'aucun element existant n'est selectionne
+- **Solution implementee** :
+  - Matching elargi au niveau nature : tout element existant partageant le meme `natureCode` qu'un candidat IA est propose en correspondance
+  - Tri intelligent : les correspondances exactes (`natureCode` + `typeCode`) apparaissent en premier
+  - Interface de selection : si plusieurs correspondances, l'utilisateur choisit via des cards cliquables quel element fusionner
+  - Validation : la resolution "merge" requiert qu'un `selectedExistingId` soit defini
+- **Notes** :
+  - Modification frontend uniquement, aucun changement backend
+  - Le rapprochement est plus tolerant : "Mur" dans l'audio matche "Mur peint", "Mur tapisse", etc.
+
+---
+
 ## Historique des Modifications
 
 <!-- Les modifications terminees seront listees ici avec leur date de completion -->
@@ -581,6 +609,8 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M013]** - Configuration des pieces par bien + auto-creation dans les etats des lieux (2026-02-11)
 - **[M014]** - Suppression du statut DRAFT dans le cycle de vie des inspections (2026-02-12)
 - **[M015]** - Description audio des pieces (Room Audio Description) (2026-02-12)
+- **[M020]** - Refonte PDF etat des lieux conforme loi 89-462 (2026-03-08)
+- **[M021]** - Amelioration du matching IA elements : rapprochement elargi par nature (2026-03-09)
 
 ---
 
@@ -599,6 +629,10 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M012]** - Navigation depuis la page Biens vers les Etats des lieux - TERMINE
 - **[M013]** - Configuration des pieces par bien + auto-creation dans les etats des lieux - TERMINE
 - **[M015]** - Description audio des pieces (Room Audio Description) - TERMINE
+- **[M020]** - Refonte PDF etat des lieux conforme loi 89-462 - TERMINE
+
+### Improvements
+- **[M021]** - Amelioration du matching IA elements : rapprochement elargi par nature - TERMINE
 
 ### Refactors
 - **[M014]** - Suppression du statut DRAFT dans le cycle de vie des inspections - TERMINE
@@ -656,6 +690,15 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
   - Infos agence via variables d'environnement
   - Suppression complete de l'option includePhotos
 
+### Session du 2026-03-09
+- **[M021]** Amelioration du matching IA elements : rapprochement elargi par nature
+  - Matching sur `natureCode` seul au lieu de `natureCode + typeCode`
+  - Support multi-match : un candidat IA peut correspondre a plusieurs elements existants de meme nature
+  - Interface de selection : cards radio-button pour choisir l'element existant a fusionner
+  - Badge "exact" pour les correspondances exactes de type
+  - Tri des correspondances : types exacts en premier
+  - Bouton fusion desactive tant qu'aucun element existant n'est selectionne
+
 ---
 
-*Derniere mise a jour : 2026-03-08*
+*Derniere mise a jour : 2026-03-09*
