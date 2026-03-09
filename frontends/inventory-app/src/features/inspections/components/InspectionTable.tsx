@@ -1,6 +1,4 @@
-import { Link } from 'react-router-dom';
-import { Eye } from 'lucide-react';
-import { Button } from '@shared/components/ui';
+import { useNavigate } from 'react-router-dom';
 import { InspectionStatusBadge } from './InspectionStatusBadge';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
@@ -21,6 +19,8 @@ export function InspectionTable({
   isLoading,
   error,
 }: InspectionTableProps) {
+  const navigate = useNavigate();
+
   const getPropertyAddress = (propertyId: string) => {
     const property = properties.find((p) => p.id === propertyId);
     if (!property) return 'Bien inconnu';
@@ -74,14 +74,15 @@ export function InspectionTable({
               <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">
                 Pieces
               </th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">
-                Actions
-              </th>
             </tr>
           </thead>
           <tbody>
             {inspections.map((inspection) => (
-              <tr key={inspection.id} className="border-b last:border-0">
+              <tr
+                key={inspection.id}
+                className="border-b last:border-0 cursor-pointer hover:bg-muted/50 transition-colors"
+                onClick={() => navigate(`/inspections/${inspection.id}`)}
+              >
                 <td className="px-4 py-3">
                   <span className="font-medium">
                     {getPropertyAddress(inspection.propertyId)}
@@ -104,14 +105,6 @@ export function InspectionTable({
                 </td>
                 <td className="px-4 py-3">
                   <span className="text-sm">{inspection.roomCount}</span>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <Link to={`/inspections/${inspection.id}`}>
-                    <Button variant="ghost" size="sm">
-                      <Eye className="h-4 w-4 mr-1" />
-                      Voir
-                    </Button>
-                  </Link>
                 </td>
               </tr>
             ))}

@@ -130,10 +130,33 @@ export function InspectionReportPreview({ inspectionId }: InspectionReportPrevie
         {/* Global AI summary */}
         {report.globalSummary && (
           <div className="rounded-md border-l-4 border-blue-500 bg-blue-50/50 px-4 py-3 print:bg-blue-50">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-blue-700">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-700">
               Synthese globale IA
             </p>
-            <p className="text-sm leading-relaxed text-blue-900">{report.globalSummary}</p>
+            <div className="text-sm leading-relaxed text-blue-900 space-y-3">
+              {report.globalSummary
+                .split(/\n\s*\n/)
+                .filter((block) => block.trim())
+                .map((block, blockIdx) => {
+                  const lines = block.split('\n').filter((l) => l.trim());
+                  const heading = lines[0]?.trim().endsWith(':') ? lines[0].trim() : null;
+                  const bulletLines = heading ? lines.slice(1) : lines;
+                  return (
+                    <div key={blockIdx}>
+                      {heading && (
+                        <p className="font-semibold text-blue-800 mb-1">{heading}</p>
+                      )}
+                      {bulletLines.length > 0 && (
+                        <ul className="list-disc list-inside space-y-0.5">
+                          {bulletLines.map((line, lineIdx) => (
+                            <li key={lineIdx}>{line.replace(/^\s*-\s*/, '')}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
           </div>
         )}
 

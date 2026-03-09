@@ -157,6 +157,24 @@ export class ApplyRoomElementsHandler
       return;
     }
 
+    if (action.natureCode) {
+      const nature = await this.elementReferenceRepository.findNatureByCode(action.natureCode);
+      if (nature) {
+        let typeId: string | undefined;
+        if (action.typeCode) {
+          const type = await this.elementReferenceRepository.findTypeByNatureAndCode(nature.id, action.typeCode);
+          typeId = type?.id;
+        }
+        if (!typeId) {
+          const types = await this.elementReferenceRepository.findTypesByNatureId(nature.id);
+          typeId = types[0]?.id;
+        }
+        if (typeId) {
+          element.updateNatureAndType(nature.id, typeId);
+        }
+      }
+    }
+
     if (action.condition) {
       element.updateCondition(action.condition as ElementCondition);
     }

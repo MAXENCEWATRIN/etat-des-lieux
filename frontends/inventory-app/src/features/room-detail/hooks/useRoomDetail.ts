@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { roomDetailApi } from '../api/room-detail.api';
 import { inspectionKeys } from '@features/inspections/hooks/useInspections';
+import { elementKeys } from '@features/elements';
 import type { ApplyRoomElementsPayload } from '@shared/types';
 
 export const roomDetailKeys = {
@@ -90,6 +91,12 @@ export function useApplyRoomElements() {
     onSuccess: (_, { inspectionId, roomId }) => {
       queryClient.invalidateQueries({
         queryKey: roomDetailKeys.detail(inspectionId, roomId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: elementKeys.byRoom(inspectionId, roomId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: elementKeys.byRoomNature(inspectionId, roomId),
       });
       queryClient.invalidateQueries({
         queryKey: inspectionKeys.detail(inspectionId),

@@ -37,8 +37,8 @@ interface ElementReconstituteProps {
 export class Element extends Entity<ElementId> {
   private readonly _inspectionId: string;
   private readonly _roomId: string;
-  private readonly _natureId: string;
-  private readonly _typeId: string;
+  private _natureId: string;
+  private _typeId: string;
   private _condition: ElementCondition;
   private _description: string;
   private readonly _createdAt: Date;
@@ -131,6 +131,12 @@ export class Element extends Entity<ElementId> {
   updateDescription(description: string): void {
     Element.validateDescription(description);
     this._description = description.trim();
+    this._updatedAt = new Date();
+  }
+
+  updateNatureAndType(natureId: string, typeId: string): void {
+    this._natureId = natureId;
+    this._typeId = typeId;
     this._updatedAt = new Date();
   }
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Mic, Pause, Play, Square, Loader2 } from 'lucide-react';
+import { Mic, Pause, Play, Square, X, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -177,21 +177,30 @@ export function AudioDescriptionDialog({
         </div>
 
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleClose}
-            disabled={isSubmitting}
-          >
-            Annuler
-          </Button>
-          {hasStarted && (
+          {hasStarted && !isSubmitting ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleClose}
+                className="gap-1"
+              >
+                <X className="h-4 w-4" />
+                Annuler
+              </Button>
+              <Button onClick={handleFinish}>
+                <Square className="h-4 w-4 mr-2" />
+                Terminer
+              </Button>
+            </>
+          ) : (
             <Button
-              onClick={handleFinish}
+              type="button"
+              variant="outline"
+              onClick={handleClose}
               disabled={isSubmitting}
             >
-              <Square className="h-4 w-4 mr-2" />
-              Terminer l'enregistrement
+              {isSubmitting ? 'Patientez...' : 'Fermer'}
             </Button>
           )}
         </DialogFooter>

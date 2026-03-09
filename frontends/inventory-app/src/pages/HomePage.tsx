@@ -1,7 +1,6 @@
 import { Building2, ClipboardList, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@shared/components/ui/Card';
-import { Button } from '@shared/components/ui/Button';
 import { useConfig } from '@shared/hooks/useConfig';
 import { Badge } from '@shared/components/ui/Badge';
 
@@ -68,40 +67,22 @@ export function HomePage() {
       {/* Feature cards */}
       <div className="grid gap-4 md:grid-cols-2">
         {features.map((feature) => (
-          <Card key={feature.href} className="hover:shadow-md transition-shadow">
-            <CardHeader>
-              <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center ${feature.color}`}>
-                <feature.icon className="h-5 w-5" />
-              </div>
-              <CardTitle className="text-lg mt-4">{feature.title}</CardTitle>
-              <CardDescription>{feature.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild variant="ghost" className="p-0 h-auto">
-                <Link to={feature.href} className="flex items-center gap-1 text-sm">
-                  Accéder
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+          <Link key={feature.href} to={feature.href} className="block">
+            <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center ${feature.color}`}>
+                    <feature.icon className="h-5 w-5" />
+                  </div>
+                  <ArrowRight className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <CardTitle className="text-lg mt-4">{feature.title}</CardTitle>
+                <CardDescription>{feature.description}</CardDescription>
+              </CardHeader>
+            </Card>
+          </Link>
         ))}
       </div>
-
-      {/* Quick stats placeholder */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Aperçu rapide</CardTitle>
-          <CardDescription>
-            Statistiques de vos biens et états des lieux
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Sélectionnez un bien pour voir ses états des lieux.
-          </p>
-        </CardContent>
-      </Card>
     </div>
   );
 }

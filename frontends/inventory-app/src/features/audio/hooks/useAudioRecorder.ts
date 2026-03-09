@@ -57,6 +57,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
   const startTimeRef = useRef<number>(0);
   const pausedDurationRef = useRef<number>(0);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const cancelledRef = useRef<boolean>(false);
 
   const releaseResources = useCallback(() => {
     if (levelTimerRef.current) {
@@ -86,6 +87,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
   const start = useCallback(async () => {
     try {
       setError(null);
+      cancelledRef.current = false;
       chunksRef.current = [];
       setAudioBlob(null);
       setDuration(0);
@@ -145,9 +147,14 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
       };
 
       mediaRecorder.onstop = () => {
+        releaseResources();
+        if (cancelledRef.current) {
+          // Cancel was requested — do not produce a blob
+          cancelledRef.current = false;
+          return;
+        }
         const blob = new Blob(chunksRef.current, { type: mimeType });
         setAudioBlob(blob);
-        releaseResources();
       };
 
       mediaRecorder.onerror = (event) => {
@@ -223,6 +230,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
   }, [isRecording, isPaused]);
 
   const reset = useCallback(() => {
+    cancelledRef.current = true;
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     }

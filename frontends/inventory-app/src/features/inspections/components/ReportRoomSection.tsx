@@ -1,6 +1,8 @@
-import { MapPin, Image } from 'lucide-react';
+import { useState, useCallback } from 'react';
+import { MapPin, Image, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Dialog, DialogContent } from '@shared/components/ui';
 import type { InspectionReportRoom } from '@shared/types/inspection.types';
-import type { ElementsByNatureGroup, RoomElement } from '@shared/types/element.types';
+import type { ElementsByNatureGroup, RoomElement, ElementPhoto } from '@shared/types/element.types';
 import { ElementConditionLabels } from '@shared/types/enums';
 import { ROOM_TYPE_MAP } from '@shared/constants/room-types';
 import { getRoomTypeFromName } from '@shared/utils/room-type-from-name';
@@ -24,7 +26,12 @@ function getConditionColorClass(condition: string): string {
   }
 }
 
-function ElementRow({ element }: { element: RoomElement }) {
+interface ElementRowProps {
+  element: RoomElement;
+  onPhotoClick: (photos: ElementPhoto[], index: number) => void;
+}
+
+function ElementRow({ element, onPhotoClick }: ElementRowProps) {
   return (
     <div className="rounded-md border border-border bg-muted/30 px-3 py-2 print:border-gray-200">
       <div className="flex items-start gap-3">
@@ -42,10 +49,12 @@ function ElementRow({ element }: { element: RoomElement }) {
       </div>
       {element.photos && element.photos.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {element.photos.map((photo) => (
-            <div
+          {element.photos.map((photo, idx) => (
+            <button
               key={photo.id}
-              className="h-16 w-16 rounded border border-border overflow-hidden bg-muted print:h-20 print:w-20"
+              type="button"
+              onClick={() => onPhotoClick(element.photos!, idx)}
+              className="h-16 w-16 rounded border border-border overflow-hidden bg-muted print:h-20 print:w-20 cursor-pointer hover:ring-2 hover:ring-primary transition-shadow"
             >
               <img
                 src={photo.thumbnailUrl ?? photo.storageUrl}
@@ -53,7 +62,7 @@ function ElementRow({ element }: { element: RoomElement }) {
                 className="h-full w-full object-cover"
                 loading="lazy"
               />
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -61,7 +70,12 @@ function ElementRow({ element }: { element: RoomElement }) {
   );
 }
 
-function NatureGroupSection({ group }: { group: ElementsByNatureGroup }) {
+interface NatureGroupSectionProps {
+  group: ElementsByNatureGroup;
+  onPhotoClick: (photos: ElementPhoto[], index: number) => void;
+}
+
+function NatureGroupSection({ group, onPhotoClick }: NatureGroupSectionProps) {
   return (
     <div className="space-y-1.5">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -69,16 +83,26 @@ function NatureGroupSection({ group }: { group: ElementsByNatureGroup }) {
       </p>
       <div className="space-y-1">
         {group.elements.map((element) => (
-          <ElementRow key={element.id} element={element} />
+          <ElementRow key={element.id} element={element} onPhotoClick={onPhotoClick} />
         ))}
       </div>
     </div>
   );
 }
 
+interface LightboxState {
+  photos: ElementPhoto[];
+  currentIndex: number;
+}
+
 export function ReportRoomSection({ room }: ReportRoomSectionProps) {
   const roomType = getRoomTypeFromName(room.name);
   const RoomIcon = roomType ? ROOM_TYPE_MAP[roomType]?.Icon : MapPin;
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+
+  const handlePhotoClick = useCallback((photos: ElementPhoto[], index: number) => {
+    setLightbox({ photos, currentIndex: index });
+  }, []);
 
   const totalElements = room.elementsByNature.reduce(
     (acc, group) => acc + group.elements.length,
@@ -93,9 +117,20 @@ export function ReportRoomSection({ room }: ReportRoomSectionProps) {
       </h3>
 
       {room.enrichedConsolidationText && (
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {room.enrichedConsolidationText}
-        </p>
+        <div className="text-sm leading-relaxed text-muted-foreground space-y-1">
+          {room.enrichedConsolidationText.split('\n').filter((l) => l.trim()).map((line, i) => {
+            const isBullet = /^\s*-\s/.test(line);
+            if (isBullet) {
+              return (
+                <div key={i} className="flex gap-1.5 ml-2">
+                  <span className="text-muted-foreground/60 select-none">•</span>
+                  <span>{line.replace(/^\s*-\s*/, '')}</span>
+                </div>
+              );
+            }
+            return <p key={i}>{line}</p>;
+          })}
+        </div>
       )}
 
       {room.photos360.length > 0 && (
@@ -126,10 +161,55 @@ export function ReportRoomSection({ room }: ReportRoomSectionProps) {
       {totalElements > 0 && (
         <div className="space-y-3">
           {room.elementsByNature.map((group) => (
-            <NatureGroupSection key={group.natureCode} group={group} />
+            <NatureGroupSection key={group.natureCode} group={group} onPhotoClick={handlePhotoClick} />
           ))}
         </div>
       )}
+
+      {/* Photo lightbox */}
+      <Dialog open={!!lightbox} onOpenChange={(open) => !open && setLightbox(null)}>
+        <DialogContent className="max-w-3xl p-0 bg-black/95 border-none [&>button]:text-white [&>button]:hover:bg-white/20">
+          {lightbox && (
+            <div className="relative flex items-center justify-center min-h-[60vh]">
+              <img
+                src={lightbox.photos[lightbox.currentIndex]?.storageUrl}
+                alt=""
+                className="max-h-[80vh] max-w-full object-contain"
+              />
+
+              {lightbox.photos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightbox((s) =>
+                        s ? { ...s, currentIndex: (s.currentIndex - 1 + s.photos.length) % s.photos.length } : null
+                      )
+                    }
+                    className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 transition-colors"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightbox((s) =>
+                        s ? { ...s, currentIndex: (s.currentIndex + 1) % s.photos.length } : null
+                      )
+                    }
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 transition-colors"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white">
+                    {lightbox.currentIndex + 1} / {lightbox.photos.length}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

@@ -17,7 +17,8 @@ import {
 } from '@shared/components/ui';
 import { ElementConditionLabels } from '@shared/types/enums';
 import type { ElementCandidate, ExistingElementSummary, ApplyElementAction } from '@shared/types/room-detail.types';
-import type { ElementCondition } from '@shared/types/element.types';
+import type { ElementCondition, ElementNature } from '@shared/types/element.types';
+import { useElementReferences } from '@features/elements';
 
 const CONDITIONS: ElementCondition[] = ['BON', 'USAGE', 'DEGRADE', 'HORS_SERVICE', 'NON_VERIFIE'];
 
@@ -49,8 +50,77 @@ interface ConflictResolution {
   candidateTempId: string;
   resolution: 'merge' | 'separate' | null;
   selectedExistingId: string | null;
+  mergedNatureCode: string;
+  mergedTypeCode: string;
   mergedDescription: string;
   mergedCondition: string;
+  separateNatureCode: string;
+  separateTypeCode: string;
+}
+
+function NatureTypeSelectors({
+  natureCode,
+  typeCode,
+  natures,
+  onNatureChange,
+  onTypeChange,
+  disabled,
+}: {
+  natureCode: string;
+  typeCode: string;
+  natures: ElementNature[];
+  onNatureChange: (code: string, firstTypeCode: string) => void;
+  onTypeChange: (code: string) => void;
+  disabled: boolean;
+}) {
+  const selectedNature = natures.find((n) => n.code === natureCode);
+  const types = selectedNature?.types ?? [];
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex-1">
+        <Label className="text-xs whitespace-nowrap">Nature</Label>
+        <Select
+          value={natureCode}
+          onValueChange={(v) => {
+            const nature = natures.find((n) => n.code === v);
+            onNatureChange(v, nature?.types[0]?.code ?? 'NON_CLASSE');
+          }}
+          disabled={disabled}
+        >
+          <SelectTrigger className="h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {natures.map((n) => (
+              <SelectItem key={n.code} value={n.code} className="text-xs">
+                {n.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex-1">
+        <Label className="text-xs whitespace-nowrap">Type</Label>
+        <Select
+          value={types.some((t) => t.code === typeCode) ? typeCode : types[0]?.code ?? ''}
+          onValueChange={onTypeChange}
+          disabled={disabled || types.length === 0}
+        >
+          <SelectTrigger className="h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {types.map((t) => (
+              <SelectItem key={t.code} value={t.code} className="text-xs">
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
 }
 
 export function ReviewElementsModal({
@@ -62,6 +132,9 @@ export function ReviewElementsModal({
   onApply,
   isApplying,
 }: ReviewElementsModalProps) {
+  const { data: refs } = useElementReferences();
+  const natures = refs?.natures ?? [];
+
   // Detect conflicts: match by natureCode only (broadened matching)
   const { conflicts, newCandidates } = useMemo(() => {
     const conflictPairs: ConflictPair[] = [];
@@ -108,10 +181,14 @@ export function ReviewElementsModal({
         candidateTempId: c.candidate.tempId,
         resolution: null,
         selectedExistingId: defaultExisting?.id ?? null,
+        mergedNatureCode: defaultExisting?.natureCode ?? c.candidate.natureCode,
+        mergedTypeCode: defaultExisting?.typeCode ?? c.candidate.typeCode,
         mergedDescription: defaultExisting
           ? `${defaultExisting.description}\n${c.candidate.description}`
           : c.candidate.description,
         mergedCondition: c.candidate.condition,
+        separateNatureCode: c.candidate.natureCode,
+        separateTypeCode: c.candidate.typeCode,
       };
     }),
   );
@@ -119,9 +196,9 @@ export function ReviewElementsModal({
   // State for consolidation text
   const [editedConsolidationText, setEditedConsolidationText] = useState(initialConsolidationText);
 
-  const updateCandidate = (tempId: string, field: keyof ReviewedCandidate, value: string | boolean) => {
+  const updateCandidate = (tempId: string, updates: Partial<ReviewedCandidate>) => {
     setReviewedCandidates((prev) =>
-      prev.map((c) => (c.tempId === tempId ? { ...c, [field]: value } : c)),
+      prev.map((c) => (c.tempId === tempId ? { ...c, ...updates } : c)),
     );
   };
 
@@ -140,6 +217,8 @@ export function ReviewElementsModal({
     if (!existing) return;
     updateConflict(candidateTempId, {
       selectedExistingId: existingId,
+      mergedNatureCode: existing.natureCode,
+      mergedTypeCode: existing.typeCode,
       mergedDescription: `${existing.description}\n${conflict.candidate.description}`,
       mergedCondition: conflict.candidate.condition,
     });
@@ -158,21 +237,22 @@ export function ReviewElementsModal({
         actions.push({
           action: 'update',
           elementId: resolution.selectedExistingId,
+          natureCode: resolution.mergedNatureCode,
+          typeCode: resolution.mergedTypeCode,
           condition: resolution.mergedCondition,
           description: resolution.mergedDescription,
         });
       }
       if (resolution.resolution === 'separate') {
-        const conflict = conflicts.find((c) => c.candidate.tempId === resolution.candidateTempId);
-        if (conflict) {
-          actions.push({
-            action: 'create',
-            natureCode: conflict.candidate.natureCode,
-            typeCode: conflict.candidate.typeCode,
-            condition: conflict.candidate.condition,
-            description: conflict.candidate.description,
-          });
-        }
+        actions.push({
+          action: 'create',
+          natureCode: resolution.separateNatureCode,
+          typeCode: resolution.separateTypeCode,
+          condition: conflictResolutions.find((r) => r.candidateTempId === resolution.candidateTempId)
+            ? conflicts.find((c) => c.candidate.tempId === resolution.candidateTempId)?.candidate.condition ?? 'NON_VERIFIE'
+            : 'NON_VERIFIE',
+          description: conflicts.find((c) => c.candidate.tempId === resolution.candidateTempId)?.candidate.description ?? '',
+        });
       }
     }
 
@@ -324,18 +404,23 @@ export function ReviewElementsModal({
                     {/* Merge details */}
                     {resolution.resolution === 'merge' && resolution.selectedExistingId && (
                       <div className="space-y-2 pl-2 border-l-2 border-amber-300">
-                        <Label className="text-xs">Description fusionnee</Label>
-                        <Textarea
-                          value={resolution.mergedDescription}
-                          onChange={(e) =>
-                            updateConflict(conflict.candidate.tempId, {
-                              mergedDescription: e.target.value,
-                            })
-                          }
-                          rows={3}
-                          className="text-xs"
-                          disabled={isApplying}
-                        />
+                        {natures.length > 0 && (
+                          <NatureTypeSelectors
+                            natureCode={resolution.mergedNatureCode}
+                            typeCode={resolution.mergedTypeCode}
+                            natures={natures}
+                            onNatureChange={(code, firstType) =>
+                              updateConflict(conflict.candidate.tempId, {
+                                mergedNatureCode: code,
+                                mergedTypeCode: firstType,
+                              })
+                            }
+                            onTypeChange={(code) =>
+                              updateConflict(conflict.candidate.tempId, { mergedTypeCode: code })
+                            }
+                            disabled={isApplying}
+                          />
+                        )}
                         <div className="flex items-center gap-2">
                           <Label className="text-xs whitespace-nowrap">Etat</Label>
                           <Select
@@ -359,6 +444,40 @@ export function ReviewElementsModal({
                             </SelectContent>
                           </Select>
                         </div>
+                        <Label className="text-xs">Description fusionnee</Label>
+                        <Textarea
+                          value={resolution.mergedDescription}
+                          onChange={(e) =>
+                            updateConflict(conflict.candidate.tempId, {
+                              mergedDescription: e.target.value,
+                            })
+                          }
+                          rows={3}
+                          className="text-xs"
+                          disabled={isApplying}
+                        />
+                      </div>
+                    )}
+
+                    {/* Separate: allow nature/type override */}
+                    {resolution.resolution === 'separate' && natures.length > 0 && (
+                      <div className="space-y-2 pl-2 border-l-2 border-blue-300">
+                        <Label className="text-xs">Nature / Type pour le nouvel element</Label>
+                        <NatureTypeSelectors
+                          natureCode={resolution.separateNatureCode}
+                          typeCode={resolution.separateTypeCode}
+                          natures={natures}
+                          onNatureChange={(code, firstType) =>
+                            updateConflict(conflict.candidate.tempId, {
+                              separateNatureCode: code,
+                              separateTypeCode: firstType,
+                            })
+                          }
+                          onTypeChange={(code) =>
+                            updateConflict(conflict.candidate.tempId, { separateTypeCode: code })
+                          }
+                          disabled={isApplying}
+                        />
                       </div>
                     )}
                   </div>
@@ -385,6 +504,34 @@ export function ReviewElementsModal({
                     className="rounded-lg border border-border bg-card p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between">
+                      <span className="text-xs font-medium text-muted-foreground">Element IA</span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                        onClick={() => updateCandidate(candidate.tempId, { removed: true })}
+                        disabled={isApplying}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+
+                    {natures.length > 0 && (
+                      <NatureTypeSelectors
+                        natureCode={candidate.natureCode}
+                        typeCode={candidate.typeCode}
+                        natures={natures}
+                        onNatureChange={(code, firstType) =>
+                          updateCandidate(candidate.tempId, { natureCode: code, typeCode: firstType })
+                        }
+                        onTypeChange={(code) =>
+                          updateCandidate(candidate.tempId, { typeCode: code })
+                        }
+                        disabled={isApplying}
+                      />
+                    )}
+
+                    {natures.length === 0 && (
                       <div className="flex items-center gap-2">
                         <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono">
                           {candidate.natureCode}
@@ -394,22 +541,13 @@ export function ReviewElementsModal({
                           {candidate.typeCode}
                         </span>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-                        onClick={() => updateCandidate(candidate.tempId, 'removed', true)}
-                        disabled={isApplying}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
+                    )}
 
                     <div className="flex items-center gap-2">
                       <Label className="text-xs whitespace-nowrap">Etat</Label>
                       <Select
                         value={candidate.condition}
-                        onValueChange={(v) => updateCandidate(candidate.tempId, 'condition', v)}
+                        onValueChange={(v) => updateCandidate(candidate.tempId, { condition: v })}
                         disabled={isApplying}
                       >
                         <SelectTrigger className="h-8 text-xs">
@@ -428,7 +566,7 @@ export function ReviewElementsModal({
                     <Textarea
                       value={candidate.description}
                       onChange={(e) =>
-                        updateCandidate(candidate.tempId, 'description', e.target.value)
+                        updateCandidate(candidate.tempId, { description: e.target.value })
                       }
                       rows={2}
                       className="text-xs"

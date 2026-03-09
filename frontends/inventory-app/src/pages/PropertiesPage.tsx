@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Building2 } from 'lucide-react';
 import { Button } from '@shared/components/ui';
 import { toast } from '@shared/components/ui/Toast';
@@ -16,6 +16,7 @@ import { useState } from 'react';
 import type { CreatePropertyInput } from '@shared/types/property.types';
 
 export function PropertiesPage() {
+  const navigate = useNavigate();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { data: properties, isLoading, error } = useProperties();
   const createProperty = useCreateProperty();
@@ -73,13 +74,7 @@ export function PropertiesPage() {
         properties={properties ?? []}
         isLoading={isLoading}
         error={error}
-        renderActions={(property) => (
-          <Link to={`/properties/${property.id}`}>
-            <Button variant="outline" size="sm">
-              Voir details
-            </Button>
-          </Link>
-        )}
+        onPropertyClick={(property) => navigate(`/properties/${property.id}`)}
       />
     </div>
   );

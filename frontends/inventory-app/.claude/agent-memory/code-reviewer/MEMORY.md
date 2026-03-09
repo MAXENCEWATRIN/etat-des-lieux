@@ -19,3 +19,7 @@
 - Prompt rule 4b uses "uniquement en mode global" as a hint but does NOT provide a strong negative instruction when roomId IS present; the existing rule at line 21 covers it but phrasing could be stronger
 - `ProcessGlobalAudioHandler` does NOT propagate STT/agent errors — they bubble up as 500 (no fallback unlike `CreateRoomDescriptionHandler`)
 - `useEffect` on `[recorder.audioBlob]` in `GlobalAudioDialog` (and `AudioDescriptionDialog`) is a known intentional pattern — deps suppression is accepted
+- `@IsIn([..., null])` pattern in class-validator does NOT work for null: `null` in the array is inert; use `@IsOptional()` to allow null (M019 identified)
+- `Partial<EnergyInfo>` in `UpdatePropertyInput` creates a contract mismatch: the backend expects all fields populated if energyInfo is sent; frontend sends a full EnergyInfo object in practice so no bug but the type is misleading (M019)
+- shadcn `Select` with `value=""` shows placeholder but cannot be reset to empty once a value is chosen — use a sentinel value (e.g., `"_none"`) or a separate clear button (M019)
+- `EnergyInfo`/`KeySet` interfaces in `domain/repositories/property.repository.interface.ts` should be in `domain/value-objects/` or a dedicated `domain/types/` — placing them in the repository interface file is not wrong for this POC but is noted as architectural smell

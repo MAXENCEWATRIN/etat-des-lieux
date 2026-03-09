@@ -27,3 +27,8 @@
 ## Notes
 - The `@Global()` decorator is applied to all infra modules — consistent pattern
 - `MockLlmAgentService` doesn't inject tool executors — correct, it bypasses all tools
+- `setPdfUrl()` on aggregate guards status (COMPLETED or SIGNED only) — handler can call it without prior status check
+- `sql`IN (...)`` pattern used in 3 places (generate-pdf handler, get-elements-by-room, get-inspection-report) — Drizzle `inArray` would be cleaner but not a bug
+- `domainEvents` published without `clearDomainEvents()` after save — consistent pattern across all handlers (not a M020-specific issue, pre-existing)
+- `EnergyInfo` and `KeySet` interfaces defined in domain/repositories/property.repository.interface.ts and re-exported from domain/repositories/index.ts — correct DDD placement; pdf.interface.ts imports them from there (domain → infra direction is wrong but accepted in this codebase)
+- `GeneratePdfDto` declared but never used in controller (generate-pdf endpoint has no @Body) — dead code
