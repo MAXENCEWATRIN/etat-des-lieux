@@ -1,10 +1,65 @@
-import { InventoryInspection } from '../../../domain/aggregates';
-import { Property } from '../../../domain/repositories';
+import { InspectionType } from '@inventory-poc/shared-kernel';
+import { EnergyInfo, KeySet } from '../../../domain/repositories';
 
-export interface PdfGenerationOptions {
-  includePhotos?: boolean;
-  photoSize?: 'small' | 'medium' | 'large';
-  locale?: string;
+export interface AgencyInfo {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+}
+
+export interface TenantInfo {
+  firstName: string;
+  lastName: string;
+}
+
+export interface BuildingInfo {
+  floor: string | null;
+  apartmentNumber: string | null;
+  digicode: string | null;
+  buildingNumber: string | null;
+}
+
+export interface PdfElementPhoto {
+  storageUrl: string;
+  thumbnailUrl: string | null;
+}
+
+export interface PdfElementData {
+  typeLabel: string;
+  condition: string;
+  conditionLabel: string;
+  description: string;
+  photos: PdfElementPhoto[];
+}
+
+export interface PdfNatureGroup {
+  natureLabel: string;
+  elements: PdfElementData[];
+}
+
+export interface PdfRoomData {
+  name: string;
+  orderIndex: number;
+  aiSummary: string | null;
+  elementsByNature: PdfNatureGroup[];
+}
+
+export interface InspectionPdfData {
+  inspectionId: string;
+  inspectionType: InspectionType;
+  scheduledDate: Date | null;
+  globalSummary: string | null;
+  propertyAddress: string;
+  propertyType: string;
+  surfaceM2: number | null;
+  ownerName: string | null;
+  buildingInfo: BuildingInfo;
+  energyInfo: EnergyInfo | null;
+  keySets: KeySet[];
+  agency: AgencyInfo;
+  tenant: TenantInfo | null;
+  rooms: PdfRoomData[];
 }
 
 export interface PdfGenerationResult {
@@ -13,32 +68,9 @@ export interface PdfGenerationResult {
   size: number;
 }
 
-export interface InspectionPdfData {
-  inspection: InventoryInspection;
-  property: Property;
-}
-
 export interface IPdfService {
-  /**
-   * Generate PDF from inspection data
-   * @param data - Inspection and property data
-   * @param options - PDF generation options
-   * @returns PDF buffer with metadata
-   */
-  generate(data: InspectionPdfData, options?: PdfGenerationOptions): Promise<PdfGenerationResult>;
-
-  /**
-   * Generate and upload PDF to storage
-   * @param data - Inspection and property data
-   * @param storageKey - Where to store in S3
-   * @param options - PDF generation options
-   * @returns URL to generated PDF
-   */
-  generateAndUpload(
-    data: InspectionPdfData,
-    storageKey: string,
-    options?: PdfGenerationOptions,
-  ): Promise<string>;
+  generate(data: InspectionPdfData): Promise<PdfGenerationResult>;
+  generateAndUpload(data: InspectionPdfData, storageKey: string): Promise<string>;
 }
 
 export const PDF_SERVICE = Symbol('IPdfService');

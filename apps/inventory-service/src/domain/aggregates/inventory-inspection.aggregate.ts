@@ -19,6 +19,8 @@ interface InventoryInspectionProps {
   scheduledDate: Date | null;
   agentId: string | null;
   tenantId: string | null;
+  tenantFirstName: string | null;
+  tenantLastName: string | null;
   pdfUrl: string | null;
   globalSummary: string | null;
   rooms: Map<string, Room>;
@@ -33,6 +35,8 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
   private _scheduledDate: Date | null;
   private _agentId: string | null;
   private _tenantId: string | null;
+  private _tenantFirstName: string | null;
+  private _tenantLastName: string | null;
   private _pdfUrl: string | null;
   private _globalSummary: string | null;
   private readonly _rooms: Map<string, Room>;
@@ -47,6 +51,8 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     this._scheduledDate = props.scheduledDate;
     this._agentId = props.agentId;
     this._tenantId = props.tenantId;
+    this._tenantFirstName = props.tenantFirstName;
+    this._tenantLastName = props.tenantLastName;
     this._pdfUrl = props.pdfUrl;
     this._globalSummary = props.globalSummary;
     this._rooms = new Map(props.rooms);
@@ -69,6 +75,8 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
       scheduledDate,
       agentId: null,
       tenantId: null,
+      tenantFirstName: null,
+      tenantLastName: null,
       pdfUrl: null,
       globalSummary: null,
       rooms: new Map(),
@@ -91,6 +99,8 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     scheduledDate: Date | null,
     agentId: string | null,
     tenantId: string | null,
+    tenantFirstName: string | null,
+    tenantLastName: string | null,
     pdfUrl: string | null,
     globalSummary: string | null,
     rooms: Map<string, Room>,
@@ -104,6 +114,8 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
       scheduledDate,
       agentId,
       tenantId,
+      tenantFirstName,
+      tenantLastName,
       pdfUrl,
       globalSummary,
       rooms,
@@ -134,6 +146,14 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
 
   get tenantId(): string | null {
     return this._tenantId;
+  }
+
+  get tenantFirstName(): string | null {
+    return this._tenantFirstName;
+  }
+
+  get tenantLastName(): string | null {
+    return this._tenantLastName;
   }
 
   get pdfUrl(): string | null {

@@ -29,7 +29,6 @@ import {
 import {
   CreateInspectionDto,
   AddRoomDto,
-  GeneratePdfDto,
   ApplyRoomElementsDto,
   CreateInspectionResponseDto,
   AddRoomResponseDto,
@@ -223,9 +222,8 @@ export class InspectionsController {
   @ApiNotFoundResponse({ description: 'Inspection not found' })
   async generatePdf(
     @Param('id') id: string,
-    @Body() dto: GeneratePdfDto,
   ): Promise<GeneratePdfResponseDto> {
-    const command = new GenerateInspectionPdfCommand(id, dto.includePhotos ?? true);
+    const command = new GenerateInspectionPdfCommand(id);
     return await this.commandBus.execute(command);
   }
 

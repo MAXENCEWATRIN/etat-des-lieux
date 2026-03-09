@@ -3,7 +3,6 @@ import * as puppeteer from 'puppeteer';
 import {
   IPdfService,
   InspectionPdfData,
-  PdfGenerationOptions,
   PdfGenerationResult,
 } from './pdf.interface';
 import { IStorageService, STORAGE_SERVICE } from '../storage/storage.interface';
@@ -18,19 +17,14 @@ export class PdfService implements IPdfService {
     private readonly storageService: IStorageService,
   ) {}
 
-  async generate(
-    data: InspectionPdfData,
-    options: PdfGenerationOptions = {},
-  ): Promise<PdfGenerationResult> {
-    this.logger.log(`Generating PDF for inspection ${data.inspection.id.value}`);
+  async generate(data: InspectionPdfData): Promise<PdfGenerationResult> {
+    this.logger.log(`Generating PDF for inspection ${data.inspectionId}`);
 
     let browser: puppeteer.Browser | null = null;
 
     try {
-      // Generate HTML from template
-      const html = generateInspectionHtml(data, options);
+      const html = generateInspectionHtml(data);
 
-      // Launch Puppeteer
       browser = await puppeteer.launch({
         headless: true,
         args: [
@@ -43,35 +37,34 @@ export class PdfService implements IPdfService {
 
       const page = await browser.newPage();
 
-      // Set content and wait for rendering
       await page.setContent(html, {
         waitUntil: 'networkidle0',
       });
 
-      // Generate PDF
       const pdfBuffer = await page.pdf({
         format: 'A4',
         printBackground: true,
+        displayHeaderFooter: true,
+        headerTemplate: '<div></div>',
+        footerTemplate: `
+          <div style="width: 100%; text-align: center; font-size: 8px; color: #9ca3af; padding: 5px 0;">
+            Page <span class="pageNumber"></span> / <span class="totalPages"></span>
+          </div>
+        `,
         margin: {
-          top: '20mm',
-          right: '15mm',
-          bottom: '20mm',
-          left: '15mm',
+          top: '15mm',
+          right: '10mm',
+          bottom: '15mm',
+          left: '10mm',
         },
       });
 
-      // Convert Uint8Array to Buffer
       const buffer = Buffer.from(pdfBuffer);
-
-      const filename = `inspection-${data.inspection.id.value}-${Date.now()}.pdf`;
+      const filename = `inspection-${data.inspectionId}-${Date.now()}.pdf`;
 
       this.logger.log(`PDF generated successfully: ${filename} (${buffer.length} bytes)`);
 
-      return {
-        buffer,
-        filename,
-        size: buffer.length,
-      };
+      return { buffer, filename, size: buffer.length };
     } catch (error) {
       this.logger.error(`Failed to generate PDF: ${error}`);
       throw error;
@@ -82,15 +75,9 @@ export class PdfService implements IPdfService {
     }
   }
 
-  async generateAndUpload(
-    data: InspectionPdfData,
-    storageKey: string,
-    options?: PdfGenerationOptions,
-  ): Promise<string> {
-    // Generate PDF
-    const result = await this.generate(data, options);
+  async generateAndUpload(data: InspectionPdfData, storageKey: string): Promise<string> {
+    const result = await this.generate(data);
 
-    // Upload to storage
     this.logger.log(`Uploading PDF to storage: ${storageKey}`);
     const uploadResult = await this.storageService.upload(
       storageKey,

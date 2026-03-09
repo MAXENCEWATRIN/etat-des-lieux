@@ -38,6 +38,7 @@ export {
   SelectItem,
   SelectSeparator,
 } from './Select';
+export { ConfirmDialog } from './ConfirmDialog';
 export { Badge, badgeVariants, type BadgeProps } from './Badge';
 export { Skeleton } from './Skeleton';
 export {

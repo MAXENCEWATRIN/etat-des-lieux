@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
+import { Button, Card, CardContent, CardHeader, CardTitle, ConfirmDialog } from '@shared/components/ui';
 import { toast } from '@shared/components/ui/Toast';
 import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions, InspectionReportPreview } from '@features/inspections';
 import { Photo360Viewer } from '@features/photos';
@@ -21,6 +21,7 @@ export function InspectionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+  const [isCompleteDialogOpen, setIsCompleteDialogOpen] = useState(false);
   const [audioDescriptionRoom, setAudioDescriptionRoom] = useState<Room | null>(null);
   const [elementRoom, setElementRoom] = useState<Room | null>(null);
   const [viewerState, setViewerState] = useState<{
@@ -44,21 +45,20 @@ export function InspectionDetailPage() {
   const uploadPhoto = useUploadPhoto();
 
   const handleComplete = async () => {
-    if (confirm("Terminer l'inspection ? Cette action est irreversible. La generation du rapport peut prendre quelques instants.")) {
-      try {
-        await completeInspection.mutateAsync(id!);
-        toast({
-          title: 'Inspection terminee',
-          description: "L'inspection a ete marquee comme terminee.",
-          variant: 'success',
-        });
-      } catch (error) {
-        toast({
-          title: 'Erreur',
-          description: getErrorMessage(error),
-          variant: 'destructive',
-        });
-      }
+    try {
+      await completeInspection.mutateAsync(id!);
+      setIsCompleteDialogOpen(false);
+      toast({
+        title: 'Inspection terminee',
+        description: "L'inspection a ete marquee comme terminee.",
+        variant: 'success',
+      });
+    } catch (error) {
+      toast({
+        title: 'Erreur',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
     }
   };
 
@@ -143,7 +143,7 @@ export function InspectionDetailPage() {
           )}
         </div>
         {canEdit && (
-          <Button onClick={handleComplete} disabled={completeInspection.isPending}>
+          <Button onClick={() => setIsCompleteDialogOpen(true)}>
             <Check className="h-4 w-4 mr-2" />
             Terminer l'inspection
           </Button>
@@ -269,13 +269,16 @@ export function InspectionDetailPage() {
         </div>
       )}
 
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Rapport</h2>
-        <PdfActions
-          inspectionId={id!}
-          existingPdfUrl={inspection.pdfUrl}
-        />
-      </div>
+      {(inspection.status === InspectionStatus.COMPLETED ||
+        inspection.status === InspectionStatus.SIGNED) && (
+        <div className="space-y-4">
+          <h2 className="text-lg font-semibold">Rapport</h2>
+          <PdfActions
+            inspectionId={id!}
+            existingPdfUrl={inspection.pdfUrl}
+          />
+        </div>
+      )}
 
       <Photo360Viewer
         imageUrl={viewerState.photos[viewerState.currentIndex]?.url ?? ''}
@@ -284,6 +287,17 @@ export function InspectionDetailPage() {
         allPhotos={viewerState.photos}
         currentIndex={viewerState.currentIndex}
         onNavigate={(index) => setViewerState((s) => ({ ...s, currentIndex: index }))}
+      />
+
+      <ConfirmDialog
+        open={isCompleteDialogOpen}
+        onOpenChange={setIsCompleteDialogOpen}
+        title="Terminer l'inspection ?"
+        description="Cette action est irreversible. La generation du rapport peut prendre quelques instants."
+        confirmLabel="Terminer"
+        variant="destructive"
+        isLoading={completeInspection.isPending}
+        onConfirm={handleComplete}
       />
     </div>
   );

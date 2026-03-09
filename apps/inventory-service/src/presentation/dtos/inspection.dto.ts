@@ -7,7 +7,6 @@ import {
   IsUUID,
   IsDateString,
   IsNumber,
-  IsBoolean,
   IsArray,
   ValidateNested,
   Min,
@@ -66,13 +65,6 @@ export class UploadPhotoResponseDto {
 
   @ApiProperty({ description: 'Storage URL' })
   storageUrl!: string;
-}
-
-export class GeneratePdfDto {
-  @ApiPropertyOptional({ description: 'Include photos in PDF (default: true)' })
-  @IsOptional()
-  @IsBoolean()
-  includePhotos?: boolean;
 }
 
 export class GeneratePdfResponseDto {

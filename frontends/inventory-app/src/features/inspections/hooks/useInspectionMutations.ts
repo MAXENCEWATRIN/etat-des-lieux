@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { inspectionsApi } from '../api/inspections.api';
 import { inspectionKeys } from './useInspections';
-import type { CreateInspectionInput, AddRoomInput, GeneratePdfInput } from '@shared/types/inspection.types';
+import type { CreateInspectionInput, AddRoomInput } from '@shared/types/inspection.types';
 
 export function useCreateInspection() {
   const queryClient = useQueryClient();
@@ -84,11 +84,9 @@ export function useGeneratePdf() {
   return useMutation({
     mutationFn: ({
       inspectionId,
-      options,
     }: {
       inspectionId: string;
-      options?: GeneratePdfInput;
-    }) => inspectionsApi.generatePdf(inspectionId, options),
+    }) => inspectionsApi.generatePdf(inspectionId),
     onSuccess: (_, { inspectionId }) => {
       queryClient.invalidateQueries({
         queryKey: inspectionKeys.detail(inspectionId),

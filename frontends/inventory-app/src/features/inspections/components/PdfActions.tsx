@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { FileText, Download, Loader2, ExternalLink } from 'lucide-react';
 import { Button } from '@shared/components/ui/Button';
 import { toast } from '@shared/components/ui/Toast';
@@ -11,15 +10,11 @@ interface PdfActionsProps {
 }
 
 export function PdfActions({ inspectionId, existingPdfUrl }: PdfActionsProps) {
-  const [includePhotos, setIncludePhotos] = useState(true);
   const generatePdf = useGeneratePdf();
 
   const handleGenerate = async () => {
     try {
-      await generatePdf.mutateAsync({
-        inspectionId,
-        options: { includePhotos },
-      });
+      await generatePdf.mutateAsync({ inspectionId });
       toast({
         title: 'PDF genere avec succes',
         description: 'Le rapport est pret au telechargement.',
@@ -52,19 +47,6 @@ export function PdfActions({ inspectionId, existingPdfUrl }: PdfActionsProps) {
             PDF disponible
           </span>
         )}
-      </div>
-
-      <div className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          id="includePhotos"
-          checked={includePhotos}
-          onChange={(e) => setIncludePhotos(e.target.checked)}
-          className="rounded border-gray-300"
-        />
-        <label htmlFor="includePhotos" className="text-sm text-gray-600">
-          Inclure les photos 360
-        </label>
       </div>
 
       <div className="flex gap-2">

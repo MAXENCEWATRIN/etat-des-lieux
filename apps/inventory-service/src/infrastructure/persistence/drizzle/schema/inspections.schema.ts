@@ -15,6 +15,8 @@ export const inspections = pgTable(
     scheduledDate: date('scheduled_date'),
     agentId: uuid('agent_id'),
     tenantId: uuid('tenant_id'),
+    tenantFirstName: varchar('tenant_first_name', { length: 100 }),
+    tenantLastName: varchar('tenant_last_name', { length: 100 }),
     pdfUrl: text('pdf_url'),
     globalSummary: text('global_summary'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

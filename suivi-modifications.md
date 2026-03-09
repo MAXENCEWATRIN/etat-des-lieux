@@ -645,6 +645,17 @@ Ce fichier centralise toutes les modifications, corrections et evolutions apport
 - **[M014]** Suppression du statut DRAFT : simplification du cycle de vie des inspections (IN_PROGRESS → COMPLETED → SIGNED)
 - **[M015]** Description audio des pieces : enregistrement audio libre par piece, transcription STT + reformulation LLM, consultation/edition sur page Points d'attention
 
+### Session du 2026-03-08
+- **[M020]** Refonte PDF etat des lieux : structure professionnelle conforme loi 89-462
+  - Page de garde : en-tete 3 colonnes (logo/titre legal/encart agence), infos locataire, proprietaire, bien, energie, cles
+  - Pages pieces : resume IA + elements groupes par nature/type (sans photos)
+  - Page signatures : mentions legales obligatoires + 2 encarts (locataire/mandataire) avec "Fait a" et "Signature"
+  - Annexes photos : photos d'elements legendees, sans photos 360
+  - Bouton PDF visible uniquement si statut COMPLETED ou SIGNED
+  - Ajout champs tenantFirstName/tenantLastName sur inspection
+  - Infos agence via variables d'environnement
+  - Suppression complete de l'option includePhotos
+
 ---
 
-*Derniere mise a jour : 2026-02-12*
+*Derniere mise a jour : 2026-03-08*
