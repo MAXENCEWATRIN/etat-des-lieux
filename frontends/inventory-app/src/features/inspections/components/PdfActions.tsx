@@ -16,13 +16,13 @@ export function PdfActions({ inspectionId, existingPdfUrl }: PdfActionsProps) {
     try {
       await generatePdf.mutateAsync({ inspectionId });
       toast({
-        title: 'PDF genere avec succes',
-        description: 'Le rapport est pret au telechargement.',
+        title: 'PDF généré avec succès',
+        description: 'Le rapport est prêt au téléchargement.',
         variant: 'success',
       });
     } catch (error) {
       toast({
-        title: 'Erreur de generation PDF',
+        title: 'Erreur de génération PDF',
         description: getErrorMessage(error),
         variant: 'destructive',
       });
@@ -59,12 +59,12 @@ export function PdfActions({ inspectionId, existingPdfUrl }: PdfActionsProps) {
           {generatePdf.isPending ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Generation...
+              Génération...
             </>
           ) : (
             <>
               <FileText className="h-4 w-4 mr-2" />
-              {existingPdfUrl ? 'Regenerer' : 'Generer'} PDF
+              {existingPdfUrl ? 'Régénérer' : 'Générer'} PDF
             </>
           )}
         </Button>
@@ -73,7 +73,7 @@ export function PdfActions({ inspectionId, existingPdfUrl }: PdfActionsProps) {
           <>
             <Button onClick={handleDownload} variant="outline">
               <Download className="h-4 w-4 mr-2" />
-              Telecharger
+              Télécharger
             </Button>
             <Button
               onClick={() => window.open(existingPdfUrl, '_blank')}

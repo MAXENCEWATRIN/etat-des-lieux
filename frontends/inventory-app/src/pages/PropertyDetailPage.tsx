@@ -1,12 +1,26 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { ArrowLeft, Building2, MapPin, Ruler, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@shared/components/ui';
 import { Badge } from '@shared/components/ui/Badge';
 import { toast } from '@shared/components/ui/Toast';
-import { useProperty, useDeleteProperty, useUpdateProperty, PropertyInfoSections } from '@features/properties';
+import { useProperty, useDeleteProperty, useUpdateProperty, PropertyInfoSections, RoomPicker } from '@features/properties';
 import { useInspections } from '@features/inspections';
 import { InspectionList } from '@features/inspections';
-import type { UpdatePropertyInput } from '@shared/types/property.types';
+import type { UpdatePropertyInput, RoomConfig } from '@shared/types/property.types';
+import { InspectionStatus } from '@shared/types/enums';
 import { LoadingSpinner } from '@shared/components/feedback/LoadingSpinner';
 import { EmptyState } from '@shared/components/feedback/EmptyState';
 import { getErrorMessage } from '@core/api/client';
@@ -21,17 +35,56 @@ export function PropertyDetailPage() {
   const deleteProperty = useDeleteProperty();
   const updateProperty = useUpdateProperty();
 
+  const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+  const [showRoomWarning, setShowRoomWarning] = useState(false);
+  const [pendingRoomConfigs, setPendingRoomConfigs] = useState<RoomConfig[]>([]);
+
   const handlePropertyUpdate = async (data: UpdatePropertyInput) => {
     await updateProperty.mutateAsync({ id: id!, data });
   };
 
+  const hasPastInspections =
+    inspections?.some((i) => i.status !== InspectionStatus.IN_PROGRESS) ?? false;
+
+  const handleAddRoomClick = () => {
+    if (hasPastInspections) {
+      setPendingRoomConfigs(property?.roomConfigs ?? []);
+      setShowRoomWarning(true);
+    } else {
+      setPendingRoomConfigs(property?.roomConfigs ?? []);
+      setIsAddRoomOpen(true);
+    }
+  };
+
+  const handleWarningConfirm = () => {
+    setShowRoomWarning(false);
+    setIsAddRoomOpen(true);
+  };
+
+  const handleRoomPickerChange = (configs: RoomConfig[]) => {
+    setPendingRoomConfigs(configs);
+  };
+
+  const handleRoomPickerSave = async () => {
+    try {
+      await handlePropertyUpdate({ roomConfigs: pendingRoomConfigs });
+      setIsAddRoomOpen(false);
+    } catch (error) {
+      toast({
+        title: 'Erreur',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
+  };
+
   const handleDelete = async () => {
-    if (confirm('Etes-vous sur de vouloir supprimer ce bien ?')) {
+    if (confirm('Êtes-vous sûr de vouloir supprimer ce bien ?')) {
       try {
         await deleteProperty.mutateAsync(id!);
         toast({
-          title: 'Bien supprime',
-          description: 'Le bien immobilier a ete supprime.',
+          title: 'Bien supprimé',
+          description: 'Le bien immobilier a été supprimé.',
           variant: 'success',
         });
         navigate('/properties');
@@ -56,10 +109,10 @@ export function PropertyDetailPage() {
   if (error || !property) {
     return (
       <EmptyState
-        title="Bien non trouve"
-        description="Le bien demande n'existe pas ou a ete supprime."
+        title="Bien non trouvé"
+        description="Le bien demandé n'existe pas ou a été supprimé."
         action={{
-          label: 'Retour a la liste',
+          label: 'Retour à la liste',
           onClick: () => navigate('/properties'),
         }}
       />
@@ -108,7 +161,7 @@ export function PropertyDetailPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Adresse complete
+              Adresse complète
             </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center gap-2">
@@ -127,7 +180,7 @@ export function PropertyDetailPage() {
           <CardContent className="flex items-center gap-2">
             <Ruler className="h-4 w-4 text-primary" />
             <span className="font-medium">
-              {property.surfaceM2 ? `${property.surfaceM2} m2` : 'Non renseignee'}
+              {property.surfaceM2 ? `${property.surfaceM2} m²` : 'Non renseignée'}
             </span>
           </CardContent>
         </Card>
@@ -140,14 +193,20 @@ export function PropertyDetailPage() {
         isUpdating={updateProperty.isPending}
       />
 
-      {property.roomConfigs && property.roomConfigs.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Pieces du bien ({property.roomConfigs.reduce((sum, c) => sum + c.count, 0)})
+              Pièces du bien ({(property.roomConfigs ?? []).reduce((sum, c) => sum + c.count, 0)})
             </CardTitle>
-          </CardHeader>
-          <CardContent>
+            <Button size="sm" variant="outline" onClick={handleAddRoomClick}>
+              <Plus className="h-4 w-4 mr-2" />
+              Ajouter une pièce
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {property.roomConfigs && property.roomConfigs.length > 0 ? (
             <div className="flex flex-wrap gap-3">
               {property.roomConfigs.map((config) => {
                 const roomType = ROOM_TYPE_CONFIGS.find(
@@ -166,9 +225,37 @@ export function PropertyDetailPage() {
                 );
               })}
             </div>
-          </CardContent>
-        </Card>
-      )}
+          ) : (
+            <p className="text-sm text-muted-foreground">Aucune pièce configurée</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <ConfirmDialog
+        open={showRoomWarning}
+        onOpenChange={setShowRoomWarning}
+        title="Modifier les pièces du bien ?"
+        description="Vous êtes sur le point de rajouter une pièce sur un bien ayant déjà été évalué dans le passé, les anciens états des lieux ne mentionneront pas cette pièce. Les nouveaux répercuteront automatiquement l'ajout de la pièce."
+        confirmLabel="Continuer"
+        onConfirm={handleWarningConfirm}
+      />
+
+      <Dialog open={isAddRoomOpen} onOpenChange={setIsAddRoomOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Configurer les pièces du bien</DialogTitle>
+          </DialogHeader>
+          <RoomPicker value={pendingRoomConfigs} onChange={handleRoomPickerChange} />
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setIsAddRoomOpen(false)}>
+              Annuler
+            </Button>
+            <Button onClick={handleRoomPickerSave} disabled={updateProperty.isPending}>
+              Enregistrer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {property.isFurnished && (
         <PropertyFurnitureSection property={property} />
@@ -176,11 +263,11 @@ export function PropertyDetailPage() {
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Etats des lieux</h2>
+          <h2 className="text-lg font-semibold">États des lieux</h2>
           <Link to={`/inspections/new?propertyId=${property.id}`}>
             <Button size="sm">
               <Plus className="h-4 w-4 mr-2" />
-              Nouvel etat des lieux
+              Nouvel état des lieux
             </Button>
           </Link>
         </div>
@@ -188,8 +275,8 @@ export function PropertyDetailPage() {
           <InspectionList inspections={inspections} isLoading={false} error={null} onInspectionClick={(inspection) => navigate(`/inspections/${inspection.id}`)} />
         ) : (
           <EmptyState
-            title="Aucun etat des lieux"
-            description="Creez votre premier etat des lieux pour ce bien."
+            title="Aucun état des lieux"
+            description="Créez votre premier état des lieux pour ce bien."
           />
         )}
       </div>

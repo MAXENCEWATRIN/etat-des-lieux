@@ -26,8 +26,8 @@ export function RoomList({
   if (!rooms.length) {
     return (
       <EmptyState
-        title="Aucune piece"
-        description="Ajoutez des pieces pour documenter l'etat des lieux."
+        title="Aucune pièce"
+        description="Ajoutez des pièces pour documenter l'état des lieux."
       />
     );
   }

@@ -29,11 +29,11 @@ interface PropertyFormProps {
 }
 
 const propertyTypes = [
-  { value: 'apartment', label: 'Appartement' },
-  { value: 'house', label: 'Maison' },
-  { value: 'studio', label: 'Studio' },
-  { value: 'loft', label: 'Loft' },
-  { value: 'commercial', label: 'Local commercial' },
+  { value: 'Appartement', label: 'Appartement' },
+  { value: 'Maison', label: 'Maison' },
+  { value: 'Studio', label: 'Studio' },
+  { value: 'Loft', label: 'Loft' },
+  { value: 'Local commercial', label: 'Local commercial' },
 ];
 
 export function PropertyForm({
@@ -47,7 +47,7 @@ export function PropertyForm({
     city: property?.address.city || '',
     postalCode: property?.address.postalCode || '',
     country: property?.address.country || 'France',
-    propertyType: property?.propertyType || 'apartment',
+    propertyType: property?.propertyType || 'Appartement',
     surfaceM2: property?.surfaceM2 || undefined,
     roomConfigs: property?.roomConfigs || [],
     floor: property?.floor || '',
@@ -161,7 +161,7 @@ export function PropertyForm({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="floor">Etage</Label>
+              <Label htmlFor="floor">Étage</Label>
               <Input
                 id="floor"
                 value={formData.floor || ''}
@@ -191,7 +191,7 @@ export function PropertyForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="buildingNumber">N° de batiment</Label>
+              <Label htmlFor="buildingNumber">N° de bâtiment</Label>
               <Input
                 id="buildingNumber"
                 value={formData.buildingNumber || ''}
@@ -202,12 +202,12 @@ export function PropertyForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="ownerName">Proprietaire</Label>
+            <Label htmlFor="ownerName">Propriétaire</Label>
             <Input
               id="ownerName"
               value={formData.ownerName || ''}
               onChange={(e) => handleChange('ownerName', e.target.value)}
-              placeholder="Nom du proprietaire"
+              placeholder="Nom du propriétaire"
             />
           </div>
 
@@ -215,7 +215,7 @@ export function PropertyForm({
             <AccordionItem value="rooms">
               <AccordionTrigger>
                 <div className="flex items-center gap-2">
-                  Pieces du bien
+                  Pièces du bien
                   {totalRooms > 0 && (
                     <Badge variant="secondary">{totalRooms}</Badge>
                   )}

@@ -20,6 +20,10 @@ import { ApplyRoomElementsHandler } from './commands/apply-room-elements';
 import { CancelRoomFinalizeHandler } from './commands/cancel-room-finalize';
 import { SavePropertyFurnitureHandler } from './commands/save-property-furniture';
 import { UpsertFurnitureAssessmentHandler } from './commands/upsert-furniture-assessment';
+import { SendSignatureRequestHandler } from './commands/send-signature-request';
+import { SubmitTenantSignatureHandler } from './commands/submit-tenant-signature';
+import { CancelSignatureHandler } from './commands/cancel-signature';
+import { ResendSignatureLinkHandler } from './commands/resend-signature-link';
 
 // Query Handlers
 import { GetInspectionWithHistoryHandler } from './queries/get-inspection-with-history';
@@ -35,6 +39,8 @@ import { GetElementReferencesHandler } from './queries/get-element-references';
 import { GetFurnitureCatalogHandler } from './queries/get-furniture-catalog';
 import { GetPropertyFurnitureHandler } from './queries/get-property-furniture';
 import { GetRoomFurnitureAssessmentsHandler } from './queries/get-room-furniture-assessments';
+import { GetSignatureByTokenHandler } from './queries/get-signature-by-token';
+import { GetSignatureStatusHandler } from './queries/get-signature-status';
 
 const CommandHandlers = [
   CreateInspectionHandler,
@@ -55,6 +61,10 @@ const CommandHandlers = [
   CancelRoomFinalizeHandler,
   SavePropertyFurnitureHandler,
   UpsertFurnitureAssessmentHandler,
+  SendSignatureRequestHandler,
+  SubmitTenantSignatureHandler,
+  CancelSignatureHandler,
+  ResendSignatureLinkHandler,
 ];
 
 const QueryHandlers = [
@@ -69,6 +79,8 @@ const QueryHandlers = [
   GetFurnitureCatalogHandler,
   GetPropertyFurnitureHandler,
   GetRoomFurnitureAssessmentsHandler,
+  GetSignatureByTokenHandler,
+  GetSignatureStatusHandler,
 ];
 
 @Module({

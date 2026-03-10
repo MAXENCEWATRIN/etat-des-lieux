@@ -65,3 +65,7 @@ server.log
 sample_pictures/**/*.jpg
 sample_pictures/**/*.jpeg
 sample_pictures/**/*.png
+
+# Claude Code agent files
+.claude/agent-memory/
+**/.claude/agent-memory/

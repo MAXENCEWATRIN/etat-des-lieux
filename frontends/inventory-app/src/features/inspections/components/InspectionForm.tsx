@@ -58,7 +58,7 @@ export function InspectionForm({
             <Label htmlFor="property">Bien immobilier</Label>
             <Select value={propertyId} onValueChange={setPropertyId}>
               <SelectTrigger id="property">
-                <SelectValue placeholder="Selectionnez un bien" />
+                <SelectValue placeholder="Sélectionnez un bien" />
               </SelectTrigger>
               <SelectContent>
                 {properties.map((property) => (
@@ -71,7 +71,7 @@ export function InspectionForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="type">Type d'etat des lieux</Label>
+            <Label htmlFor="type">Type d'état des lieux</Label>
             <Select
               value={type}
               onValueChange={(value) => setType(value as InspectionType)}
@@ -81,17 +81,17 @@ export function InspectionForm({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={InspectionType.ENTRY}>
-                  Etat des lieux d'entree
+                  État des lieux d'entrée
                 </SelectItem>
                 <SelectItem value={InspectionType.EXIT}>
-                  Etat des lieux de sortie
+                  État des lieux de sortie
                 </SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="date">Date prevue (optionnel)</Label>
+            <Label htmlFor="date">Date prévue (optionnel)</Label>
             <div className="relative">
               <Input
                 id="date"
@@ -106,7 +106,7 @@ export function InspectionForm({
         </CardContent>
         <CardFooter>
           <Button type="submit" disabled={!propertyId || isLoading} className="w-full">
-            {isLoading ? 'Creation...' : "Creer l'etat des lieux"}
+            {isLoading ? 'Création...' : "Créer l'état des lieux"}
           </Button>
         </CardFooter>
       </form>

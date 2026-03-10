@@ -43,3 +43,8 @@ export {
   type FurnitureAssessmentWithRefs,
   type NewFurnitureItem,
 } from './furniture-item.repository.interface';
+
+export {
+  ISignatureRequestRepository,
+  SIGNATURE_REQUEST_REPOSITORY,
+} from './signature-request.repository.interface';

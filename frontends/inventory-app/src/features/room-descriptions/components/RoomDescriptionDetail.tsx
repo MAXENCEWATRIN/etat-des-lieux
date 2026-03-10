@@ -37,7 +37,7 @@ export function RoomDescriptionDetail({
       });
       toast({
         title: 'Sauvegarde',
-        description: 'La transcription amelioree a ete mise a jour.',
+        description: 'La transcription améliorée a été mise à jour.',
         variant: 'success',
       });
     } catch (error) {
@@ -57,8 +57,8 @@ export function RoomDescriptionDetail({
       });
       setImprovedText('');
       toast({
-        title: 'Supprime',
-        description: 'La transcription amelioree a ete supprimee.',
+        title: 'Supprimé',
+        description: 'La transcription améliorée a été supprimée.',
         variant: 'success',
       });
     } catch (error) {
@@ -71,15 +71,15 @@ export function RoomDescriptionDetail({
   };
 
   const handleDeleteAll = async () => {
-    if (!confirm('Supprimer cette description audio ? Cette action est irreversible.')) {
+    if (!confirm('Supprimer cette description audio ? Cette action est irréversible.')) {
       return;
     }
 
     try {
       await deleteMutation.mutateAsync(description.id);
       toast({
-        title: 'Supprime',
-        description: 'La description audio a ete supprimee.',
+        title: 'Supprimé',
+        description: 'La description audio a été supprimée.',
         variant: 'success',
       });
       onClose();

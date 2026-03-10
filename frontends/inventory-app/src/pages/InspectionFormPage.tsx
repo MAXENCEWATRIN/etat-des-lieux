@@ -41,9 +41,9 @@ export function InspectionFormPage() {
         <div className="flex items-center gap-3">
           <ClipboardList className="h-8 w-8 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Nouvel etat des lieux</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Nouvel état des lieux</h1>
             <p className="text-muted-foreground">
-              Creez une nouvelle inspection
+              Créez une nouvelle inspection
             </p>
           </div>
         </div>

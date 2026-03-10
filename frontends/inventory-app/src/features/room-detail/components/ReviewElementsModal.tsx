@@ -296,7 +296,7 @@ export function ReviewElementsModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && !isApplying && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Review des elements detectes par l'IA</DialogTitle>
+          <DialogTitle>Review des éléments détectés par l'IA</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
@@ -306,11 +306,11 @@ export function ReviewElementsModal({
               <div className="flex items-center gap-2 text-amber-700">
                 <AlertTriangle className="h-4 w-4" />
                 <h3 className="text-sm font-semibold">
-                  Conflits detectes ({conflicts.length})
+                  Conflits détectés ({conflicts.length})
                 </h3>
               </div>
               <p className="text-xs text-muted-foreground">
-                Ces elements correspondent a des elements deja crees. Choisissez de fusionner avec un element existant ou de creer un element separe.
+                Ces éléments correspondent à des éléments déjà créés. Choisissez de fusionner avec un élément existant ou de créer un élément séparé.
               </p>
 
               {conflicts.map((conflict) => {
@@ -441,7 +441,7 @@ export function ReviewElementsModal({
                           />
                         )}
                         <div className="flex items-center gap-2">
-                          <Label className="text-xs whitespace-nowrap">Etat</Label>
+                          <Label className="text-xs whitespace-nowrap">État</Label>
                           <Select
                             value={resolution.mergedCondition}
                             onValueChange={(v) =>
@@ -509,10 +509,10 @@ export function ReviewElementsModal({
           {newCandidates.length > 0 && (
             <div className="space-y-3">
               <h3 className="text-sm font-semibold">
-                Nouveaux elements ({activeCandidateCount})
+                Nouveaux éléments ({activeCandidateCount})
               </h3>
               <p className="text-xs text-muted-foreground">
-                Elements detectes par l'IA. Modifiez ou supprimez avant validation.
+                Éléments détectés par l'IA. Modifiez ou supprimez avant validation.
               </p>
 
               {reviewedCandidates.map((candidate) => {
@@ -599,7 +599,7 @@ export function ReviewElementsModal({
 
           {candidates.length === 0 && (
             <p className="text-sm text-muted-foreground py-4 text-center">
-              L'IA n'a detecte aucun element dans les enregistrements audio.
+              L'IA n'a détecté aucun élément dans les enregistrements audio.
             </p>
           )}
 

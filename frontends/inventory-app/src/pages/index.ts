@@ -6,3 +6,4 @@ export { InspectionsPage } from './InspectionsPage';
 export { InspectionFormPage } from './InspectionFormPage';
 export { InspectionDetailPage } from './InspectionDetailPage';
 export { RoomDetailPage } from './RoomDetailPage';
+export { SignaturePage } from './SignaturePage';

@@ -23,7 +23,7 @@ const ROOM_SUGGESTIONS = [
   'Chambre',
   'Salle de bain',
   'Toilettes',
-  'Entree',
+  'Entrée',
   'Couloir',
   'Bureau',
   'Balcon',
@@ -55,12 +55,12 @@ export function AddRoomDialog({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ajouter une piece</DialogTitle>
+          <DialogTitle>Ajouter une pièce</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="room-name">Nom de la piece</Label>
+              <Label htmlFor="room-name">Nom de la pièce</Label>
               <Input
                 id="room-name"
                 value={name}

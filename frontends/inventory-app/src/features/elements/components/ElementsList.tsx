@@ -47,7 +47,7 @@ function NatureGroup({ group, onUploadPhoto, isUploadingPhoto }: NatureGroupProp
 
       {isOpen && group.elements.length === 0 && (
         <p className="px-4 pb-4 text-sm text-muted-foreground">
-          Aucun element dans cette categorie.
+          Aucun élément dans cette catégorie.
         </p>
       )}
     </div>
@@ -64,7 +64,7 @@ export function ElementsList({ groups, onUploadPhoto, isUploadingPhoto }: Elemen
   if (groups.length === 0) {
     return (
       <p className="text-sm text-muted-foreground py-2">
-        Aucun element enregistre pour cette piece.
+        Aucun élément enregistré pour cette pièce.
       </p>
     );
   }

@@ -14,7 +14,7 @@ export function Header() {
         <Link to="/" className="flex items-center gap-2.5">
           <img src={uplaceLogo} alt="UPlace" className="h-7" />
           <span className="hidden sm:inline text-sm font-medium text-muted-foreground">
-            Gestionnaire d'etats des lieux
+            Gestionnaire d'états des lieux
           </span>
         </Link>
 
@@ -36,7 +36,7 @@ export function Header() {
         {/* Desktop user info placeholder */}
         <div className="hidden lg:flex lg:items-center lg:gap-4">
           <span className="text-sm text-muted-foreground">
-            Gestionnaire d'etats des lieux
+            Gestionnaire d'états des lieux
           </span>
         </div>
       </div>

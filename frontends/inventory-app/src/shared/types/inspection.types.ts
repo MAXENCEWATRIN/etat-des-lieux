@@ -40,9 +40,14 @@ export interface InspectionDetail {
   agentId: string | null;
   tenantId: string | null;
   pdfUrl: string | null;
+  signedPdfUrl?: string | null;
+  tenantEmail?: string | null;
+  tenantFirstName?: string | null;
+  tenantLastName?: string | null;
   rooms: Room[];
   createdAt: string;
   updatedAt: string;
+  canAddRoom?: boolean;
 }
 
 export interface CreateInspectionInput {

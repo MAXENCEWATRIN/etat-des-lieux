@@ -7,6 +7,7 @@ import { InspectionStatusBadge, RoomList, AddRoomDialog, PdfActions, InspectionR
 import { Photo360Viewer } from '@features/photos';
 import { AudioDescriptionDialog } from '@features/room-descriptions';
 import { CreateElementDialog } from '@features/elements';
+import { SignatureStatusPanel } from '@features/signature';
 import { useInspection, useCompleteInspection, useAddRoom, useUploadPhoto } from '@features/inspections';
 import { useProperty, useUpdateProperty, PropertyInfoSections } from '@features/properties';
 import type { UpdatePropertyInput } from '@shared/types/property.types';
@@ -49,8 +50,8 @@ export function InspectionDetailPage() {
       await completeInspection.mutateAsync(id!);
       setIsCompleteDialogOpen(false);
       toast({
-        title: 'Inspection terminee',
-        description: "L'inspection a ete marquee comme terminee.",
+        title: 'Inspection terminée',
+        description: "L'inspection a été marquée comme terminée.",
         variant: 'success',
       });
     } catch (error) {
@@ -71,7 +72,7 @@ export function InspectionDetailPage() {
       setIsAddRoomOpen(false);
     } catch (error) {
       toast({
-        title: "Erreur d'ajout de piece",
+        title: "Erreur d'ajout de pièce",
         description: getErrorMessage(error),
         variant: 'destructive',
       });
@@ -109,10 +110,10 @@ export function InspectionDetailPage() {
   if (error || !inspection) {
     return (
       <EmptyState
-        title="Inspection non trouvee"
-        description="L'inspection demandee n'existe pas ou a ete supprimee."
+        title="Inspection non trouvée"
+        description="L'inspection demandée n'existe pas ou a été supprimée."
         action={{
-          label: 'Retour a la liste',
+          label: 'Retour à la liste',
           onClick: () => navigate('/inspections'),
         }}
       />
@@ -132,7 +133,7 @@ export function InspectionDetailPage() {
         <div className="flex-1">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight">
-              Etat des lieux {inspection.type === InspectionType.ENTRY ? "d'entree" : 'de sortie'}
+              État des lieux {inspection.type === InspectionType.ENTRY ? "d'entrée" : 'de sortie'}
             </h1>
             <InspectionStatusBadge status={inspection.status} />
           </div>
@@ -159,28 +160,28 @@ export function InspectionDetailPage() {
           </CardHeader>
           <CardContent>
             <span className="font-medium">
-              {inspection.type === InspectionType.ENTRY ? 'Entree' : 'Sortie'}
+              {inspection.type === InspectionType.ENTRY ? 'Entrée' : 'Sortie'}
             </span>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Date prevue
+              Date prévue
             </CardTitle>
           </CardHeader>
           <CardContent>
             <span className="font-medium">
               {inspection.scheduledDate
                 ? new Date(inspection.scheduledDate).toLocaleDateString('fr-FR')
-                : 'Non planifiee'}
+                : 'Non planifiée'}
             </span>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Pieces
+              Pièces
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -212,12 +213,18 @@ export function InspectionDetailPage() {
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Pieces</h2>
+          <h2 className="text-lg font-semibold">Pièces</h2>
           {canEdit && (
-            <Button size="sm" onClick={() => setIsAddRoomOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Ajouter une piece
-            </Button>
+            <div title={inspection.canAddRoom === false ? "Il n'est pas possible de renseigner une nouvelle pièce" : undefined}>
+              <Button
+                size="sm"
+                onClick={() => setIsAddRoomOpen(true)}
+                disabled={inspection.canAddRoom === false}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Ajouter une pièce
+              </Button>
+            </div>
           )}
         </div>
 
@@ -280,6 +287,22 @@ export function InspectionDetailPage() {
         </div>
       )}
 
+      {(inspection.status === InspectionStatus.COMPLETED ||
+        inspection.status === InspectionStatus.SIGNED) && (
+        <SignatureStatusPanel
+          inspectionId={id!}
+          inspectionStatus={inspection.status}
+          hasPdf={!!inspection.pdfUrl}
+          signedPdfUrl={inspection.signedPdfUrl}
+          tenantName={
+            inspection.tenantFirstName && inspection.tenantLastName
+              ? `${inspection.tenantFirstName} ${inspection.tenantLastName}`
+              : undefined
+          }
+          tenantEmail={inspection.tenantEmail ?? undefined}
+        />
+      )}
+
       <Photo360Viewer
         imageUrl={viewerState.photos[viewerState.currentIndex]?.url ?? ''}
         isOpen={viewerState.isOpen}
@@ -293,7 +316,7 @@ export function InspectionDetailPage() {
         open={isCompleteDialogOpen}
         onOpenChange={setIsCompleteDialogOpen}
         title="Terminer l'inspection ?"
-        description="Cette action est irreversible. La generation du rapport peut prendre quelques instants."
+        description="Cette action est irréversible. La génération du rapport peut prendre quelques instants."
         confirmLabel="Terminer"
         variant="destructive"
         isLoading={completeInspection.isPending}

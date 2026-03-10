@@ -81,8 +81,8 @@ export function AudioRecorderInline({
         });
 
         toast({
-          title: 'Segment enregistre',
-          description: 'La transcription a ete sauvegardee.',
+          title: 'Segment enregistré',
+          description: 'La transcription a été sauvegardée.',
           variant: 'success',
         });
 

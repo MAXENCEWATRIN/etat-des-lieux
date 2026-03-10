@@ -37,6 +37,9 @@ export function useAddRoom() {
       queryClient.invalidateQueries({
         queryKey: inspectionKeys.all,
       });
+      queryClient.invalidateQueries({
+        queryKey: ['properties'],
+      });
     },
   });
 }

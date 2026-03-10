@@ -6,10 +6,32 @@ import { TextReformulationModule } from './services/text-reformulation/text-refo
 import { StorageModule } from './services/storage/storage.module';
 import { PdfModule } from './services/pdf/pdf.module';
 import { LlmAgentModule } from './services/llm-agent/llm-agent.module';
+import { EmailModule } from './services/email/email.module';
+import { SignatureModule } from './services/signature/signature.module';
 
 @Global()
 @Module({
-  imports: [DrizzleModule, RepositoriesModule, SpeechToTextModule, TextReformulationModule, StorageModule, PdfModule, LlmAgentModule],
-  exports: [DrizzleModule, RepositoriesModule, SpeechToTextModule, TextReformulationModule, StorageModule, PdfModule, LlmAgentModule],
+  imports: [
+    DrizzleModule,
+    RepositoriesModule,
+    SpeechToTextModule,
+    TextReformulationModule,
+    StorageModule,
+    PdfModule,
+    LlmAgentModule,
+    EmailModule,
+    SignatureModule,
+  ],
+  exports: [
+    DrizzleModule,
+    RepositoriesModule,
+    SpeechToTextModule,
+    TextReformulationModule,
+    StorageModule,
+    PdfModule,
+    LlmAgentModule,
+    EmailModule,
+    SignatureModule,
+  ],
 })
 export class InfrastructureModule {}

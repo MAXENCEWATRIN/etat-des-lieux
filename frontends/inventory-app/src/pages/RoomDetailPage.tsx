@@ -123,8 +123,8 @@ export function RoomDetailPage() {
 
       setReviewData(null);
       toast({
-        title: 'Piece terminee',
-        description: 'Les elements ont ete appliques et la synthese enregistree.',
+        title: 'Pièce terminée',
+        description: 'Les éléments ont été appliqués et la synthèse enregistrée.',
         variant: 'success',
       });
     } catch (err) {
@@ -150,7 +150,7 @@ export function RoomDetailPage() {
     try {
       await freezeRoom.mutateAsync({ inspectionId: inspectionId!, roomId: roomId! });
       setConfirmModal(null);
-      toast({ title: 'Piece figee', description: 'La piece a ete figee definitivement.', variant: 'success' });
+      toast({ title: 'Pièce figée', description: 'La pièce a été figée définitivement.', variant: 'success' });
     } catch (err) {
       setConfirmModal(null);
       toast({ title: 'Erreur', description: getErrorMessage(err), variant: 'destructive' });
@@ -276,7 +276,7 @@ export function RoomDetailPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">
-            Elements
+            Éléments
             {totalElements > 0 && (
               <span className="ml-2 text-sm font-normal text-muted-foreground">({totalElements})</span>
             )}
@@ -288,7 +288,7 @@ export function RoomDetailPage() {
             disabled={!canModifyContent}
           >
             <Plus className="h-4 w-4 mr-1" />
-            Ajouter un element
+            Ajouter un élément
           </Button>
         </div>
         <ElementsList
@@ -332,9 +332,9 @@ export function RoomDetailPage() {
         isOpen={confirmModal === 'freeze'}
         onClose={() => setConfirmModal(null)}
         onConfirm={handleFreeze}
-        title="Figer la piece ?"
-        description="Cette action est irreversible. La piece sera figee definitivement et une synthese enrichie sera generee."
-        confirmLabel="Figer la piece"
+        title="Figer la pièce ?"
+        description="Cette action est irréversible. La pièce sera figée définitivement et une synthèse enrichie sera générée."
+        confirmLabel="Figer la pièce"
         confirmVariant="destructive"
         isLoading={freezeRoom.isPending}
       />

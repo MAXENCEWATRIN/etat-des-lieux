@@ -8,3 +8,5 @@ export * from './get-element-references';
 export * from './get-furniture-catalog';
 export * from './get-property-furniture';
 export * from './get-room-furniture-assessments';
+export * from './get-signature-by-token';
+export * from './get-signature-status';

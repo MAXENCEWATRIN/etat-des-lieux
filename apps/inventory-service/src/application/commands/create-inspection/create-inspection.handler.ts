@@ -67,7 +67,7 @@ export class CreateInspectionHandler
     const labels: Record<string, string> = {
       KITCHEN: 'Cuisine',
       LIVING_ROOM: 'Salon',
-      DINING_ROOM: 'Salle a manger',
+      DINING_ROOM: 'Salle à manger',
       BEDROOM: 'Chambre',
       OFFICE: 'Bureau',
       BATHROOM: 'Salle de bain',

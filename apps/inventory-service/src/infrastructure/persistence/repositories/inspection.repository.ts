@@ -200,6 +200,8 @@ export class DrizzleInspectionRepository implements IInspectionRepository {
       rooms,
       row.createdAt,
       row.updatedAt,
+      row.tenantEmail ?? null,
+      row.signedPdfUrl ?? null,
     );
   }
 
@@ -214,7 +216,9 @@ export class DrizzleInspectionRepository implements IInspectionRepository {
       tenantId: inspection.tenantId,
       tenantFirstName: inspection.tenantFirstName,
       tenantLastName: inspection.tenantLastName,
+      tenantEmail: inspection.tenantEmail,
       pdfUrl: inspection.pdfUrl,
+      signedPdfUrl: inspection.signedPdfUrl,
       globalSummary: inspection.globalSummary,
       createdAt: inspection.createdAt,
       updatedAt: inspection.updatedAt,

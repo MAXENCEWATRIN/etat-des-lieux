@@ -121,6 +121,7 @@ export class InspectionsController {
       tenantId: result.tenantId,
       pdfUrl: result.pdfUrl,
       rooms: result.rooms,
+      canAddRoom: result.canAddRoom,
       createdAt: result.createdAt,
       updatedAt: result.updatedAt,
     };

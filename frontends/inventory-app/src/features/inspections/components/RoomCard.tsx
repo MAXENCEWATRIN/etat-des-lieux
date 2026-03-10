@@ -135,7 +135,7 @@ export function RoomCard({
                 disabled={!canModifyContent}
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Ajouter un element
+                Ajouter un élément
               </Button>
             )}
 
@@ -148,7 +148,7 @@ export function RoomCard({
                 disabled={!canModifyContent}
               >
                 <Mic className="h-4 w-4 mr-2" />
-                Description audio de la piece
+                Description audio de la pièce
               </Button>
             )}
           </div>

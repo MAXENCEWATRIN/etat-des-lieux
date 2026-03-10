@@ -4,6 +4,7 @@ import { PropertiesController } from './controllers/properties.controller';
 import { InspectionsController } from './controllers/inspections.controller';
 import { RoomDescriptionsController } from './controllers/room-descriptions.controller';
 import { ElementsController } from './controllers/elements.controller';
+import { SignatureController } from './controllers/signature.controller';
 
 @Module({
   controllers: [
@@ -12,6 +13,7 @@ import { ElementsController } from './controllers/elements.controller';
     InspectionsController,
     RoomDescriptionsController,
     ElementsController,
+    SignatureController,
   ],
 })
 export class PresentationModule {}

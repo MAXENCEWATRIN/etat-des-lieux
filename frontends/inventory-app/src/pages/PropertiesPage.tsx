@@ -26,8 +26,8 @@ export function PropertiesPage() {
       await createProperty.mutateAsync(data);
       setIsDialogOpen(false);
       toast({
-        title: 'Bien cree',
-        description: 'Le bien immobilier a ete ajoute avec succes.',
+        title: 'Bien créé',
+        description: 'Le bien immobilier a été ajouté avec succès.',
         variant: 'success',
       });
     } catch (error) {

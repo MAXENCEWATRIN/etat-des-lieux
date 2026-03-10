@@ -30,7 +30,7 @@ export function InspectionList({
     return (
       <ErrorFallback
         error={error}
-        description="Impossible de charger les etats des lieux."
+        description="Impossible de charger les états des lieux."
       />
     );
   }
@@ -39,8 +39,8 @@ export function InspectionList({
     return (
       <EmptyState
         icon={<ClipboardList className="h-8 w-8 text-muted-foreground" />}
-        title="Aucun etat des lieux"
-        description="Creez votre premier etat des lieux."
+        title="Aucun état des lieux"
+        description="Créez votre premier état des lieux."
       />
     );
   }

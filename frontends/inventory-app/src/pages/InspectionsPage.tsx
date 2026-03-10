@@ -36,16 +36,16 @@ export function InspectionsPage() {
         <div className="flex items-center gap-3">
           <ClipboardList className="h-8 w-8 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Etats des lieux</h1>
+            <h1 className="text-2xl font-bold tracking-tight">États des lieux</h1>
             <p className="text-muted-foreground">
-              Gerez vos inspections immobilieres
+              Gérez vos inspections immobilières
             </p>
           </div>
         </div>
         <Link to="/inspections/new">
           <Button>
             <Plus className="h-4 w-4 mr-2" />
-            Nouvel etat des lieux
+            Nouvel état des lieux
           </Button>
         </Link>
       </div>

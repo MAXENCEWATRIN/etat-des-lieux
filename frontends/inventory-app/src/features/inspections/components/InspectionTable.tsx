@@ -39,7 +39,7 @@ export function InspectionTable({
     return (
       <EmptyState
         title="Erreur de chargement"
-        description="Impossible de charger les etats des lieux."
+        description="Impossible de charger les états des lieux."
       />
     );
   }
@@ -47,8 +47,8 @@ export function InspectionTable({
   if (!inspections.length) {
     return (
       <EmptyState
-        title="Aucun etat des lieux"
-        description="Creez votre premier etat des lieux."
+        title="Aucun état des lieux"
+        description="Créez votre premier état des lieux."
       />
     );
   }
@@ -90,7 +90,7 @@ export function InspectionTable({
                 </td>
                 <td className="px-4 py-3">
                   <span className="text-sm">
-                    {inspection.type === InspectionType.ENTRY ? 'Entree' : 'Sortie'}
+                    {inspection.type === InspectionType.ENTRY ? 'Entrée' : 'Sortie'}
                   </span>
                 </td>
                 <td className="px-4 py-3">

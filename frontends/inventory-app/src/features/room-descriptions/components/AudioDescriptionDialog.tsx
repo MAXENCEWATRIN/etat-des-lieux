@@ -79,8 +79,8 @@ export function AudioDescriptionDialog({
         });
 
         toast({
-          title: 'Description enregistree',
-          description: 'La transcription audio a ete sauvegardee.',
+          title: 'Description enregistrée',
+          description: 'La transcription audio a été sauvegardée.',
           variant: 'success',
         });
         onClose();

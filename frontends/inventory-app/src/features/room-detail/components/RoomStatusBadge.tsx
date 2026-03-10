@@ -8,8 +8,8 @@ interface RoomStatusBadgeProps {
 const statusConfig: Record<RoomStatus, { label: string; variant: BadgeProps['variant'] }> = {
   OPEN: { label: 'En cours', variant: 'info' },
   AI_PROCESSING: { label: 'Traitement IA...', variant: 'warning' },
-  REVIEWED: { label: 'A valider', variant: 'success' },
-  FROZEN: { label: 'Figee', variant: 'secondary' },
+  REVIEWED: { label: 'À valider', variant: 'success' },
+  FROZEN: { label: 'Figée', variant: 'secondary' },
 };
 
 export function RoomStatusBadge({ status }: RoomStatusBadgeProps) {

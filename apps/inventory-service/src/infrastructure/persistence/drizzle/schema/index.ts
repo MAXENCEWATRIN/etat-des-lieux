@@ -11,3 +11,4 @@ export * from './furniture-categories.schema';
 export * from './furniture-catalog-items.schema';
 export * from './property-furniture-items.schema';
 export * from './furniture-assessments.schema';
+export * from './signature-requests.schema';

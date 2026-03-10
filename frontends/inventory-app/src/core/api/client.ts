@@ -47,7 +47,7 @@ apiClient.interceptors.response.use(
     }
     if (error.request) {
       return Promise.reject(
-        createApiError('Erreur reseau - verifiez votre connexion', undefined, 'NETWORK_ERROR'),
+        createApiError('Erreur réseau - vérifiez votre connexion', undefined, 'NETWORK_ERROR'),
       );
     }
     return Promise.reject(error);

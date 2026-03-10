@@ -7,6 +7,7 @@ import {
   ELEMENT_REFERENCE_REPOSITORY,
   FURNITURE_REFERENCE_REPOSITORY,
   FURNITURE_ITEM_REPOSITORY,
+  SIGNATURE_REQUEST_REPOSITORY,
 } from '../../../domain/repositories';
 import { DrizzlePropertyRepository } from './property.repository';
 import { DrizzleInspectionRepository } from './inspection.repository';
@@ -15,6 +16,7 @@ import { DrizzleElementRepository } from './element.repository';
 import { DrizzleElementReferenceRepository } from './element-reference.repository';
 import { DrizzleFurnitureReferenceRepository } from './furniture-reference.repository';
 import { DrizzleFurnitureItemRepository } from './furniture-item.repository';
+import { DrizzleSignatureRequestRepository } from './drizzle-signature-request.repository';
 
 @Global()
 @Module({
@@ -47,6 +49,10 @@ import { DrizzleFurnitureItemRepository } from './furniture-item.repository';
       provide: FURNITURE_ITEM_REPOSITORY,
       useClass: DrizzleFurnitureItemRepository,
     },
+    {
+      provide: SIGNATURE_REQUEST_REPOSITORY,
+      useClass: DrizzleSignatureRequestRepository,
+    },
   ],
   exports: [
     PROPERTY_REPOSITORY,
@@ -56,6 +62,7 @@ import { DrizzleFurnitureItemRepository } from './furniture-item.repository';
     ELEMENT_REFERENCE_REPOSITORY,
     FURNITURE_REFERENCE_REPOSITORY,
     FURNITURE_ITEM_REPOSITORY,
+    SIGNATURE_REQUEST_REPOSITORY,
   ],
 })
 export class RepositoriesModule {}

@@ -97,7 +97,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
       // Check supported MIME type before requesting microphone
       const mimeType = getSupportedMimeType();
       if (!mimeType) {
-        setError("Aucun format d'enregistrement audio supporte par ce navigateur");
+        setError("Aucun format d'enregistrement audio supporté par ce navigateur");
         return;
       }
 
@@ -113,7 +113,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
       // Verify we have an active audio track
       const audioTracks = stream.getAudioTracks();
       if (audioTracks.length === 0 || !audioTracks[0].enabled) {
-        setError("Aucune piste audio active detectee. Verifiez votre microphone.");
+        setError("Aucune piste audio active détectée. Vérifiez votre microphone.");
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
@@ -180,9 +180,9 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
     } catch (err) {
       console.error('Error starting recording:', err);
       if (err instanceof DOMException && err.name === 'NotAllowedError') {
-        setError("Acces au microphone refuse. Autorisez l'acces dans les parametres du navigateur.");
+        setError("Accès au microphone refusé. Autorisez l'accès dans les paramètres du navigateur.");
       } else if (err instanceof DOMException && err.name === 'NotFoundError') {
-        setError("Aucun microphone detecte. Branchez un microphone et reessayez.");
+        setError("Aucun microphone détecté. Branchez un microphone et réessayez.");
       } else {
         setError(
           err instanceof Error

@@ -47,7 +47,7 @@ export function PropertyCard({ property, onClick }: PropertyCardProps) {
           {property.roomConfigs && property.roomConfigs.length > 0 && (
             <div className="flex items-center gap-1">
               <DoorOpen className="h-4 w-4" />
-              <span>{property.roomConfigs.reduce((sum, c) => sum + c.count, 0)} pieces</span>
+              <span>{property.roomConfigs.reduce((sum, c) => sum + c.count, 0)} pièces</span>
             </div>
           )}
         </div>

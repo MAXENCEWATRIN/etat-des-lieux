@@ -21,7 +21,9 @@ interface InventoryInspectionProps {
   tenantId: string | null;
   tenantFirstName: string | null;
   tenantLastName: string | null;
+  tenantEmail: string | null;
   pdfUrl: string | null;
+  signedPdfUrl: string | null;
   globalSummary: string | null;
   rooms: Map<string, Room>;
   createdAt: Date;
@@ -37,7 +39,9 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
   private _tenantId: string | null;
   private _tenantFirstName: string | null;
   private _tenantLastName: string | null;
+  private _tenantEmail: string | null;
   private _pdfUrl: string | null;
+  private _signedPdfUrl: string | null;
   private _globalSummary: string | null;
   private readonly _rooms: Map<string, Room>;
   private readonly _createdAt: Date;
@@ -53,7 +57,9 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     this._tenantId = props.tenantId;
     this._tenantFirstName = props.tenantFirstName;
     this._tenantLastName = props.tenantLastName;
+    this._tenantEmail = props.tenantEmail;
     this._pdfUrl = props.pdfUrl;
+    this._signedPdfUrl = props.signedPdfUrl;
     this._globalSummary = props.globalSummary;
     this._rooms = new Map(props.rooms);
     this._createdAt = props.createdAt;
@@ -77,7 +83,9 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
       tenantId: null,
       tenantFirstName: null,
       tenantLastName: null,
+      tenantEmail: null,
       pdfUrl: null,
+      signedPdfUrl: null,
       globalSummary: null,
       rooms: new Map(),
       createdAt: now,
@@ -106,6 +114,8 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     rooms: Map<string, Room>,
     createdAt: Date,
     updatedAt: Date,
+    tenantEmail: string | null = null,
+    signedPdfUrl: string | null = null,
   ): InventoryInspection {
     return new InventoryInspection(id, {
       propertyId,
@@ -116,7 +126,9 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
       tenantId,
       tenantFirstName,
       tenantLastName,
+      tenantEmail,
       pdfUrl,
+      signedPdfUrl,
       globalSummary,
       rooms,
       createdAt,
@@ -156,8 +168,16 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     return this._tenantLastName;
   }
 
+  get tenantEmail(): string | null {
+    return this._tenantEmail;
+  }
+
   get pdfUrl(): string | null {
     return this._pdfUrl;
+  }
+
+  get signedPdfUrl(): string | null {
+    return this._signedPdfUrl;
   }
 
   get globalSummary(): string | null {
@@ -346,6 +366,20 @@ export class InventoryInspection extends AggregateRoot<InspectionId> {
     }
 
     this._pdfUrl = url;
+    this._updatedAt = new Date();
+  }
+
+  setSignedPdfUrl(url: string): void {
+    if (this._status !== InspectionStatus.COMPLETED && this._status !== InspectionStatus.SIGNED) {
+      throw new InvalidInspectionStateException(this._status, 'set signed PDF URL');
+    }
+
+    this._signedPdfUrl = url;
+    this._updatedAt = new Date();
+  }
+
+  setTenantEmail(email: string): void {
+    this._tenantEmail = email;
     this._updatedAt = new Date();
   }
 

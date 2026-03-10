@@ -43,4 +43,5 @@ export interface InspectionWithHistoryDto {
   elements: ElementInspectionDto[];
   createdAt: Date;
   updatedAt: Date;
+  canAddRoom: boolean;
 }

@@ -19,7 +19,7 @@ export function AudioSegmentList({ segments }: AudioSegmentListProps) {
   if (segments.length === 0) {
     return (
       <p className="text-sm text-muted-foreground py-2">
-        Aucun enregistrement audio pour cette piece.
+        Aucun enregistrement audio pour cette pièce.
       </p>
     );
   }

@@ -78,8 +78,8 @@ export function PropertyFurnitureSection({ property }: PropertyFurnitureSectionP
       });
       setIsModalOpen(false);
       toast({
-        title: 'Mobilier enregistre',
-        description: `${editItems.length} objet${editItems.length > 1 ? 's' : ''} configure${editItems.length > 1 ? 's' : ''}.`,
+        title: 'Mobilier enregistré',
+        description: `${editItems.length} objet${editItems.length > 1 ? 's' : ''} configuré${editItems.length > 1 ? 's' : ''}.`,
         variant: 'success',
       });
     } catch (err) {

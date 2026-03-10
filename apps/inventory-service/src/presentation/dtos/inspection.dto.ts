@@ -164,6 +164,9 @@ export class InspectionDetailDto {
   @ApiProperty({ type: [RoomResponseDto], description: 'Rooms' })
   rooms!: RoomResponseDto[];
 
+  @ApiProperty({ description: 'Whether rooms can be added to this inspection' })
+  canAddRoom!: boolean;
+
   @ApiProperty({ description: 'Creation date' })
   createdAt!: Date;
 

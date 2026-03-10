@@ -60,6 +60,21 @@ export class GetInspectionWithHistoryHandler
       this.mapElement(element, natureMap, typesGrouped),
     );
 
+    // Determine if rooms can be added:
+    // only ENTRY inspections IN_PROGRESS that are the first ENTRY for this property
+    let canAddRoom = false;
+    if (inspection.type === 'ENTRY' && inspection.status === 'IN_PROGRESS') {
+      const propertyInspections = await this.inspectionRepository.findByPropertyId(
+        inspection.propertyId,
+      );
+      const entryInspections = propertyInspections
+        .filter((i) => i.type === 'ENTRY')
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      if (entryInspections.length > 0 && entryInspections[0].id.value === inspection.id.value) {
+        canAddRoom = true;
+      }
+    }
+
     return {
       id: inspection.id.value,
       propertyId: inspection.propertyId.value,
@@ -73,6 +88,7 @@ export class GetInspectionWithHistoryHandler
       elements: elementDtos,
       createdAt: inspection.createdAt,
       updatedAt: inspection.updatedAt,
+      canAddRoom,
     };
   }
 

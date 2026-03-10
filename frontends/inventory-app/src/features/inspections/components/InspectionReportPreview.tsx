@@ -10,16 +10,16 @@ interface InspectionReportPreviewProps {
 function getInspectionTypeLabel(type: string): string {
   switch (type) {
     case 'ENTRY':
-      return "Etat des lieux d'entree";
+      return "État des lieux d'entrée";
     case 'EXIT':
-      return 'Etat des lieux de sortie';
+      return 'État des lieux de sortie';
     default:
       return type;
   }
 }
 
 function formatDate(dateStr: string | null): string {
-  if (!dateStr) return 'Non renseignee';
+  if (!dateStr) return 'Non renseignée';
   return new Date(dateStr).toLocaleDateString('fr-FR', {
     day: '2-digit',
     month: 'long',
@@ -176,7 +176,7 @@ export function InspectionReportPreview({ inspectionId }: InspectionReportPrevie
 
         {/* Footer */}
         <div className="border-t border-border pt-4 text-center text-xs text-muted-foreground print:border-gray-300">
-          Rapport genere automatiquement — Apercu
+          Rapport généré automatiquement — Aperçu
         </div>
       </div>
     </>

@@ -61,7 +61,7 @@ export function InspectionFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tous les types</SelectItem>
-            <SelectItem value={InspectionType.ENTRY}>Entree</SelectItem>
+            <SelectItem value={InspectionType.ENTRY}>Entrée</SelectItem>
             <SelectItem value={InspectionType.EXIT}>Sortie</SelectItem>
           </SelectContent>
         </Select>
@@ -79,8 +79,8 @@ export function InspectionFilters({
           <SelectContent>
             <SelectItem value="all">Tous les statuts</SelectItem>
             <SelectItem value={InspectionStatus.IN_PROGRESS}>En cours</SelectItem>
-            <SelectItem value={InspectionStatus.COMPLETED}>Termine</SelectItem>
-            <SelectItem value={InspectionStatus.SIGNED}>Signe</SelectItem>
+            <SelectItem value={InspectionStatus.COMPLETED}>Terminé</SelectItem>
+            <SelectItem value={InspectionStatus.SIGNED}>Signé</SelectItem>
           </SelectContent>
         </Select>
       </div>

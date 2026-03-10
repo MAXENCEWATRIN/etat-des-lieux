@@ -9,11 +9,15 @@ import {
   InspectionFormPage,
   InspectionDetailPage,
   RoomDetailPage,
+  SignaturePage,
 } from '@/pages';
 
 export function AppRoutes() {
   return (
     <Routes>
+      {/* Public route - no Layout (no sidebar/header) */}
+      <Route path="sign/:token" element={<SignaturePage />} />
+
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="properties" element={<PropertiesPage />} />

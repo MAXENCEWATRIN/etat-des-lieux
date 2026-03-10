@@ -135,16 +135,16 @@ export function CreateElementDialog({
       }
 
       toast({
-        title: 'Element cree',
+        title: 'Élément créé',
         description: photos.length > 0
-          ? `L'element a ete ajoute avec ${photos.length} photo${photos.length > 1 ? 's' : ''}.`
-          : 'L\'element a ete ajoute avec succes.',
+          ? `L'élément a été ajouté avec ${photos.length} photo${photos.length > 1 ? 's' : ''}.`
+          : 'L\'élément a été ajouté avec succès.',
         variant: 'success',
       });
       onOpenChange(false);
     } catch (error) {
       toast({
-        title: 'Erreur de creation',
+        title: 'Erreur de création',
         description: getErrorMessage(error),
         variant: 'destructive',
       });
@@ -157,7 +157,7 @@ export function CreateElementDialog({
     <Dialog open={open} onOpenChange={(isOpen) => !isSubmitting && onOpenChange(isOpen)}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Ajouter un element</DialogTitle>
+          <DialogTitle>Ajouter un élément</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit}>
@@ -171,7 +171,7 @@ export function CreateElementDialog({
                 disabled={isLoadingRefs || isSubmitting}
               >
                 <SelectTrigger id="nature-select">
-                  <SelectValue placeholder={isLoadingRefs ? 'Chargement...' : 'Selectionnez une nature'} />
+                  <SelectValue placeholder={isLoadingRefs ? 'Chargement...' : 'Sélectionnez une nature'} />
                 </SelectTrigger>
                 <SelectContent>
                   {references?.natures.map((nature) => (
@@ -194,8 +194,8 @@ export function CreateElementDialog({
                 <SelectTrigger id="type-select">
                   <SelectValue placeholder={
                     !selectedNatureId
-                      ? 'Selectionnez d\'abord une nature'
-                      : 'Selectionnez un type'
+                      ? 'Sélectionnez d\'abord une nature'
+                      : 'Sélectionnez un type'
                   } />
                 </SelectTrigger>
                 <SelectContent>
@@ -210,14 +210,14 @@ export function CreateElementDialog({
 
             {/* Condition */}
             <div className="space-y-2">
-              <Label htmlFor="condition-select">Etat</Label>
+              <Label htmlFor="condition-select">État</Label>
               <Select
                 value={selectedCondition}
                 onValueChange={(value) => setSelectedCondition(value as ElementCondition)}
                 disabled={isSubmitting}
               >
                 <SelectTrigger id="condition-select">
-                  <SelectValue placeholder="Selectionnez un etat" />
+                  <SelectValue placeholder="Sélectionnez un état" />
                 </SelectTrigger>
                 <SelectContent>
                   {CONDITIONS.map((condition) => (
@@ -236,7 +236,7 @@ export function CreateElementDialog({
                 id="description-textarea"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Decrivez l'etat observe, les defauts constates..."
+                placeholder="Décrivez l'état observé, les défauts constatés..."
                 rows={3}
                 disabled={isSubmitting}
               />
@@ -300,7 +300,7 @@ export function CreateElementDialog({
               Annuler
             </Button>
             <Button type="submit" disabled={!isValid || isSubmitting}>
-              {isSubmitting ? 'Creation...' : 'Creer'}
+              {isSubmitting ? 'Création...' : 'Créer'}
             </Button>
           </DialogFooter>
         </form>

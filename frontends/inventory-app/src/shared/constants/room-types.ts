@@ -22,7 +22,7 @@ export interface RoomTypeConfig {
 export const ROOM_TYPE_CONFIGS: RoomTypeConfig[] = [
   { key: RoomType.KITCHEN, label: 'Cuisine', Icon: MdKitchen },
   { key: RoomType.LIVING_ROOM, label: 'Salon', Icon: MdWeekend },
-  { key: RoomType.DINING_ROOM, label: 'Salle a manger', Icon: MdTableRestaurant },
+  { key: RoomType.DINING_ROOM, label: 'Salle à manger', Icon: MdTableRestaurant },
   { key: RoomType.BEDROOM, label: 'Chambre', Icon: MdKingBed },
   { key: RoomType.OFFICE, label: 'Bureau', Icon: MdLaptop },
   { key: RoomType.BATHROOM, label: 'Salle de bain', Icon: MdBathtub },

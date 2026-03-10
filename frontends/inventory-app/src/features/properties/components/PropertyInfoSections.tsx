@@ -169,7 +169,7 @@ function PropertySection({ property, editable, onUpdate, isUpdating }: PropertyS
         ownerName: emptyToNull(draft.ownerName),
       });
       setIsEditing(false);
-      toast({ title: 'Informations enregistrees', variant: 'success' });
+      toast({ title: 'Informations enregistrées', variant: 'success' });
     } catch (error) {
       toast({
         title: 'Erreur lors de la sauvegarde',
@@ -335,7 +335,7 @@ function EnergySection({ property, editable, onUpdate, isUpdating }: EnergySecti
     try {
       await onUpdate({ energyInfo });
       setIsEditing(false);
-      toast({ title: 'Informations energetiques enregistrees', variant: 'success' });
+      toast({ title: 'Informations énergétiques enregistrées', variant: 'success' });
     } catch (error) {
       toast({
         title: 'Erreur lors de la sauvegarde',
@@ -357,7 +357,7 @@ function EnergySection({ property, editable, onUpdate, isUpdating }: EnergySecti
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Zap className="h-4 w-4 text-primary" />
-            <CardTitle className="text-base font-semibold">Informations energetiques</CardTitle>
+            <CardTitle className="text-base font-semibold">Informations énergétiques</CardTitle>
           </div>
           {editable && !isEditing && (
             <Button variant="ghost" size="sm" onClick={handleEdit}>
@@ -596,7 +596,7 @@ function KeysSection({ property, editable, onUpdate, isUpdating }: KeysSectionPr
     try {
       await onUpdate({ keySets });
       setIsEditing(false);
-      toast({ title: 'Cles / commandes enregistrees', variant: 'success' });
+      toast({ title: 'Clés / commandes enregistrées', variant: 'success' });
     } catch (error) {
       toast({
         title: 'Erreur lors de la sauvegarde',

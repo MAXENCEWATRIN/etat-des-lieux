@@ -170,7 +170,7 @@ function CategorySection({
             <Input
               value={customLabel}
               onChange={(e) => setCustomLabel(e.target.value)}
-              placeholder="Objet personnalise..."
+              placeholder="Objet personnalisé..."
               className="h-7 text-xs"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -364,7 +364,7 @@ function RoomFurniturePicker({
           </div>
           <div className="flex items-center gap-1.5">
             <Input
-              placeholder="Objet personnalise..."
+              placeholder="Objet personnalisé..."
               className="h-7 text-xs"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {

@@ -23,9 +23,9 @@ export enum RoomType {
 }
 
 export const ElementConditionLabels: Record<string, string> = {
-  BON: 'Bon etat',
+  BON: 'Bon état',
   USAGE: 'Usure normale',
-  DEGRADE: 'Degrade',
+  DEGRADE: 'Dégradé',
   HORS_SERVICE: 'Hors service',
-  NON_VERIFIE: 'Non verifie',
+  NON_VERIFIE: 'Non vérifié',
 };
