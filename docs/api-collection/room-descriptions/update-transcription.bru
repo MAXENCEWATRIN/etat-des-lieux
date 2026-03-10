@@ -1,0 +1,21 @@
+meta {
+  name: Update Improved Transcription
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/room-descriptions/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: {{roomDescriptionId}}
+}
+
+body:json {
+  {
+    "improvedTranscription": "Le salon est en bon état général. Les murs sont propres, le sol en parquet présente quelques rayures superficielles."
+  }
+}

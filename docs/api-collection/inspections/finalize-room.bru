@@ -1,0 +1,16 @@
+meta {
+  name: Finalize Room
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/inspections/:inspectionId/rooms/:roomId/finalize
+  body: none
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+  roomId: {{roomId}}
+}

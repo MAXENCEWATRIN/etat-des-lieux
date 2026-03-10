@@ -1,0 +1,15 @@
+meta {
+  name: Get Inspection Report
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/inspections/:id/report
+  body: none
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+}

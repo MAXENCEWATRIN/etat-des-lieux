@@ -1,0 +1,32 @@
+meta {
+  name: Send Signature Request
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/inspections/:id/signature/send
+  body: json
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+}
+
+body:json {
+  {
+    "signers": [
+      {
+        "email": "locataire@example.com",
+        "name": "Jean Dupont"
+      }
+    ],
+    "mode": "REMOTE",
+    "agentSignature": {
+      "signatureImageData": "data:image/png;base64,iVBORw0KGgo...",
+      "agentName": "Marie Martin",
+      "agentEmail": "agent@uplace.fr"
+    }
+  }
+}

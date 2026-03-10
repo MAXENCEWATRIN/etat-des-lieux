@@ -1,0 +1,23 @@
+meta {
+  name: Submit Tenant Signature (Public)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/signatures/:token/sign
+  body: json
+  auth: none
+}
+
+params:path {
+  token: {{signatureToken}}
+}
+
+body:json {
+  {
+    "signatureImageData": "data:image/png;base64,iVBORw0KGgo...",
+    "signerName": "Jean Dupont",
+    "reservations": ""
+  }
+}

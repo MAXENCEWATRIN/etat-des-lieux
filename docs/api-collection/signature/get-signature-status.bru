@@ -1,0 +1,15 @@
+meta {
+  name: Get Signature Status
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/inspections/:id/signature/status
+  body: none
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+}

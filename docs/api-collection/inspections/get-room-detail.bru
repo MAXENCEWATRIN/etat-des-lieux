@@ -1,0 +1,16 @@
+meta {
+  name: Get Room Detail
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/inspections/:inspectionId/rooms/:roomId
+  body: none
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+  roomId: {{roomId}}
+}

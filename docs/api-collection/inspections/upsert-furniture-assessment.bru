@@ -1,0 +1,25 @@
+meta {
+  name: Upsert Furniture Assessment
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/inspections/:inspectionId/rooms/:roomId/furniture/:furnitureItemId
+  body: json
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+  roomId: {{roomId}}
+  furnitureItemId: {{furnitureItemId}}
+}
+
+body:json {
+  {
+    "observedQuantity": 1,
+    "condition": "BON",
+    "comment": "En bon état, aucune remarque"
+  }
+}

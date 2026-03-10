@@ -1,0 +1,16 @@
+meta {
+  name: Freeze Room
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/inspections/:inspectionId/rooms/:roomId/freeze
+  body: none
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+  roomId: {{roomId}}
+}

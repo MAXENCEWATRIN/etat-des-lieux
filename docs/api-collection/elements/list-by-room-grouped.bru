@@ -1,0 +1,16 @@
+meta {
+  name: List Elements by Room (Grouped by Nature)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/elements/inspection/:inspectionId/room/:roomId/by-nature
+  body: none
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+  roomId: {{roomId}}
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Resend Signature Link
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/inspections/:id/signature/resend
+  body: json
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+}
+
+body:json {
+  {
+    "signerEmail": "locataire@example.com"
+  }
+}

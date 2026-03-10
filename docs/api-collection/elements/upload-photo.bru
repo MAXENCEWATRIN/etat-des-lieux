@@ -1,0 +1,19 @@
+meta {
+  name: Upload Element Photo
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/elements/:id/photos
+  body: multipartForm
+  auth: none
+}
+
+params:path {
+  id: {{elementId}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/element-photo.jpg)
+}

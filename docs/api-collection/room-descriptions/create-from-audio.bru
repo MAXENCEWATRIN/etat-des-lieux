@@ -1,0 +1,21 @@
+meta {
+  name: Create Room Description from Audio
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/room-descriptions/inspections/:inspectionId/rooms/:roomId
+  body: multipartForm
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+  roomId: {{roomId}}
+}
+
+body:multipart-form {
+  audio: @file(/path/to/description.webm)
+  roomName: Salon
+}

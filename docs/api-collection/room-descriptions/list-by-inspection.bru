@@ -1,0 +1,15 @@
+meta {
+  name: List Descriptions by Inspection
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/room-descriptions/inspections/:inspectionId
+  body: none
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Delete Room Description
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/room-descriptions/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: {{roomDescriptionId}}
+}

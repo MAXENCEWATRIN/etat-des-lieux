@@ -1,0 +1,15 @@
+meta {
+  name: Delete Element
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/elements/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: {{elementId}}
+}

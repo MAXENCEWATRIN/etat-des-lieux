@@ -1,0 +1,21 @@
+meta {
+  name: Record Audio Segment
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/inspections/:id/rooms/:roomId/audio-segments
+  body: multipartForm
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+  roomId: {{roomId}}
+}
+
+body:multipart-form {
+  audio: @file(/path/to/recording.webm)
+  roomName: Salon
+}

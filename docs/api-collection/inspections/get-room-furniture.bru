@@ -1,0 +1,16 @@
+meta {
+  name: Get Room Furniture Assessments
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/inspections/:inspectionId/rooms/:roomId/furniture
+  body: none
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+  roomId: {{roomId}}
+}

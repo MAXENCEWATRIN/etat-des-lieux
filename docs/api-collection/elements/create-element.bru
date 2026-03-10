@@ -1,0 +1,22 @@
+meta {
+  name: Create Element
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/elements
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "inspectionId": "{{inspectionId}}",
+    "roomId": "{{roomId}}",
+    "natureId": "{{natureId}}",
+    "typeId": "{{typeId}}",
+    "condition": "BON",
+    "description": "En bon état, aucun défaut constaté"
+  }
+}

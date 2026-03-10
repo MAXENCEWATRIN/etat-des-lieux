@@ -1,0 +1,34 @@
+meta {
+  name: Save Property Furniture
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/properties/:id/furniture
+  body: json
+  auth: none
+}
+
+params:path {
+  id: {{propertyId}}
+}
+
+body:json {
+  {
+    "items": [
+      {
+        "roomType": "LIVING_ROOM",
+        "roomIndex": 0,
+        "catalogItemId": "{{catalogItemId}}",
+        "expectedQuantity": 1
+      },
+      {
+        "roomType": "BEDROOM",
+        "roomIndex": 0,
+        "customLabel": "Lampe de chevet",
+        "expectedQuantity": 2
+      }
+    ]
+  }
+}

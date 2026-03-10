@@ -1,0 +1,16 @@
+meta {
+  name: Cancel Room Finalization
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/inspections/:inspectionId/rooms/:roomId/cancel-finalize
+  body: none
+  auth: none
+}
+
+params:path {
+  inspectionId: {{inspectionId}}
+  roomId: {{roomId}}
+}

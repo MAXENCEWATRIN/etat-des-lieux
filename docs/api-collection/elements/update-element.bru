@@ -1,0 +1,22 @@
+meta {
+  name: Update Element
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/elements/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: {{elementId}}
+}
+
+body:json {
+  {
+    "condition": "USAGE",
+    "description": "Traces d'usure visibles sur la surface"
+  }
+}

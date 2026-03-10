@@ -1,0 +1,20 @@
+meta {
+  name: Upload 360 Photo
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/inspections/:id/rooms/:roomId/photos
+  body: multipartForm
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+  roomId: {{roomId}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/photo360.jpg)
+}

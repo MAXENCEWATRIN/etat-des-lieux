@@ -1,0 +1,15 @@
+meta {
+  name: Get Furniture Catalog
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/properties/:id/furniture/catalog
+  body: none
+  auth: none
+}
+
+params:path {
+  id: {{propertyId}}
+}

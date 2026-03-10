@@ -1,0 +1,19 @@
+meta {
+  name: Cancel Signature Request
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/inspections/:id/signature/cancel
+  body: json
+  auth: none
+}
+
+params:path {
+  id: {{inspectionId}}
+}
+
+body:json {
+  {}
+}
