@@ -10,6 +10,10 @@ import {
   MdWc,
   MdBathroom,
   MdBalcony,
+  MdDoorFront,
+  MdStorage,
+  MdWarehouse,
+  MdDeck,
 } from 'react-icons/md';
 import { RoomType } from '@shared/types/enums';
 
@@ -30,6 +34,10 @@ export const ROOM_TYPE_CONFIGS: RoomTypeConfig[] = [
   { key: RoomType.TOILET, label: 'WC', Icon: MdWc },
   { key: RoomType.BATHROOM_WITH_TOILET, label: 'Salle de bain avec WC', Icon: MdBathroom },
   { key: RoomType.BALCONY_TERRACE, label: 'Balcon / Terrasse', Icon: MdBalcony },
+  { key: RoomType.ENTRANCE, label: 'Entrée', Icon: MdDoorFront },
+  { key: RoomType.STORAGE_ROOM, label: 'Cagibi', Icon: MdStorage },
+  { key: RoomType.UTILITY_ROOM, label: 'Cellier', Icon: MdWarehouse },
+  { key: RoomType.LOGGIA, label: 'Loggia', Icon: MdDeck },
 ];
 
 export const ROOM_TYPE_MAP: Record<RoomType, RoomTypeConfig> = Object.fromEntries(

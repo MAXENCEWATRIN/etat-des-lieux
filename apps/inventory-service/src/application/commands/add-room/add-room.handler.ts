@@ -25,6 +25,15 @@ const ROOM_NAME_TO_TYPE: Record<string, string> = {
   'balcon / terrasse': 'BALCONY_TERRACE',
   'balcon': 'BALCONY_TERRACE',
   'terrasse': 'BALCONY_TERRACE',
+  'entrée': 'ENTRANCE',
+  'entree': 'ENTRANCE',
+  'hall': 'ENTRANCE',
+  'vestibule': 'ENTRANCE',
+  'cagibi': 'STORAGE_ROOM',
+  'débarras': 'STORAGE_ROOM',
+  'debarras': 'STORAGE_ROOM',
+  'cellier': 'UTILITY_ROOM',
+  'loggia': 'LOGGIA',
 };
 
 interface AddRoomResult {

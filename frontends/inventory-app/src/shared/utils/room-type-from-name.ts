@@ -9,6 +9,15 @@ const ROOM_NAME_ALIASES: Record<string, RoomType> = {
   sejour: RoomType.LIVING_ROOM,
   terrasse: RoomType.BALCONY_TERRACE,
   balcon: RoomType.BALCONY_TERRACE,
+  'entrée': RoomType.ENTRANCE,
+  entree: RoomType.ENTRANCE,
+  hall: RoomType.ENTRANCE,
+  vestibule: RoomType.ENTRANCE,
+  cagibi: RoomType.STORAGE_ROOM,
+  'débarras': RoomType.STORAGE_ROOM,
+  debarras: RoomType.STORAGE_ROOM,
+  cellier: RoomType.UTILITY_ROOM,
+  loggia: RoomType.LOGGIA,
 };
 
 export function getRoomTypeFromName(name: string): RoomType | null {

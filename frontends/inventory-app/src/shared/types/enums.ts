@@ -20,6 +20,10 @@ export enum RoomType {
   TOILET = 'TOILET',
   BATHROOM_WITH_TOILET = 'BATHROOM_WITH_TOILET',
   BALCONY_TERRACE = 'BALCONY_TERRACE',
+  ENTRANCE = 'ENTRANCE',
+  STORAGE_ROOM = 'STORAGE_ROOM',
+  UTILITY_ROOM = 'UTILITY_ROOM',
+  LOGGIA = 'LOGGIA',
 }
 
 export const ElementConditionLabels: Record<string, string> = {

@@ -75,6 +75,10 @@ export class CreateInspectionHandler
       TOILET: 'Toilettes',
       BATHROOM_WITH_TOILET: 'Salle de bain avec WC',
       BALCONY_TERRACE: 'Balcon / Terrasse',
+      ENTRANCE: 'Entrée',
+      STORAGE_ROOM: 'Cagibi',
+      UTILITY_ROOM: 'Cellier',
+      LOGGIA: 'Loggia',
     };
     return labels[type] ?? type;
   }

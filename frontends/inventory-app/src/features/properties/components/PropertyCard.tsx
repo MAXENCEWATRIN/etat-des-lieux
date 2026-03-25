@@ -21,9 +21,16 @@ export function PropertyCard({ property, onClick }: PropertyCardProps) {
           <CardTitle className="text-lg font-medium line-clamp-1">
             {address.street}
           </CardTitle>
-          <Badge variant="secondary" className="capitalize">
-            {propertyType}
-          </Badge>
+          <div className="flex items-center gap-2">
+            {property.isFurnished && (
+              <Badge variant="outline" className="border-blue-300 bg-blue-50 text-blue-700">
+                Meublé
+              </Badge>
+            )}
+            <Badge variant="secondary" className="capitalize">
+              {propertyType}
+            </Badge>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-2">

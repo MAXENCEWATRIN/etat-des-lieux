@@ -29,6 +29,9 @@ const ROOM_SUGGESTIONS = [
   'Balcon',
   'Cave',
   'Garage',
+  'Cagibi',
+  'Cellier',
+  'Loggia',
 ];
 
 export function AddRoomDialog({
